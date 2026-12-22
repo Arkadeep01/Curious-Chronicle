@@ -73,7 +73,7 @@ A sleek, high-performance blogging platform built for speed, clarity, and modern
    # Activate virtual environment (Windows)
    .venv_chrono\Scripts\activate
    # Install dependencies
-   pip install -r backend/requirements.txt
+   python -m pip install -r backend/requirements.txt
    # Run migrations
    cd backend
    python manage.py migrate

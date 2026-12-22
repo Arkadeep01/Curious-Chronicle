@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Header from "../partials/header";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import apiInstance from "../../utils/axios";
 import Toast from "../../plugin/toast";
@@ -11,16 +11,17 @@ function CreatePassword() {
   const [isLoading, setIsLoading] = useState(false);
 
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
+  const hashParams = new URLSearchParams(location.hash.replace(/^#/, ""));
 
-  const otp = searchParams.get("otp");
-  const uid = searchParams.get("uid");
-  const token = searchParams.get("token");
+  const uid = hashParams.get("uid") || searchParams.get("uid");
+  const token = hashParams.get("token") || searchParams.get("token");
 
   const handlePasswordSubmit = async (e) => {
     e.preventDefault();
 
-    if (!otp || !uid || !token) {
+    if (!uid || !token) {
       Toast("error", "Invalid or expired reset link");
       return;
     }
@@ -30,8 +31,8 @@ function CreatePassword() {
       return;
     }
 
-    if (password.length < 6) {
-      Toast("warning", "Password must be at least 6 characters");
+    if (password.length < 8) {
+      Toast("warning", "Password must be at least 8 characters");
       return;
     }
 
@@ -39,7 +40,6 @@ function CreatePassword() {
       setIsLoading(true);
 
       await apiInstance.post("user/password-change/", {
-        otp,
         uid,
         token,
         password,
@@ -54,6 +54,7 @@ function CreatePassword() {
       let message =
         errorData?.message ||
         errorData?.detail ||
+        errorData?.password?.[0] ||
         Object.values(errorData || {})?.flat()?.[0] ||
         "Failed to reset password";
 
@@ -102,7 +103,7 @@ function CreatePassword() {
               />
 
               <small className="password-hint">
-                Use uppercase, number & special character
+                Use at least 8 characters, including uppercase, number & special character
               </small>
 
               <button disabled={isLoading}>

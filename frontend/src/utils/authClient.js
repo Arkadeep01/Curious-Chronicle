@@ -8,18 +8,19 @@ const resolveApiBase = () => {
   if (typeof window !== "undefined" && window.location?.origin) {
     return window.location.origin.replace(/\/$/, "");
   }
-  return "http://127.0.0.1:8000";
+  return "";
 };
 
 const API_BASE = resolveApiBase();
 
 /**
- * Plain axios client for login/refresh only — no auth interceptors.
- * Prevents infinite refresh loops when refresh returns 401.
+ * Plain axios client for auth endpoints (login/register/refresh/logout) — no
+ * auth interceptors, so a failed refresh cannot trigger an infinite loop.
  */
 const authClient = axios.create({
   baseURL: `${API_BASE}/api/v1/`,
   timeout: 30000,
+  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
     Accept: "application/json",

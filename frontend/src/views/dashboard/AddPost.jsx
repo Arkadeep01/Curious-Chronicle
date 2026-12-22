@@ -1,25 +1,36 @@
 import React, { useEffect, useState, useRef } from "react";
 import {
-  Sparkles,
-  Link2,
   Image,
   CalendarDays,
   Clock12,
   PenTool,
 } from "lucide-react";
-import { useNavigate, useLocation, Link } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import Header from "../partials/header";
 import Footer from "../partials/footer";
 
 import apiInstance from "../../utils/axios";
+import { sanitizeContent } from "../../utils/sanitizeContent";
+import BlogEditor from "../../components/editor/BlogEditor";
+import AITitleGenerator from "../../components/ai/AITitleGenerator";
+import AIWritingAssistant from "../../components/ai/AIWritingAssistant";
+import AIImageGenerator from "../../components/ai/AIImageGenerator";
+import AIAssistantPanel from "../../components/ai/AIAssistantPanel";
 import useUserData from "../../plugin/useUserData";
 import Toast from "../../plugin/toast";
 import Swal from "sweetalert2";
+
+const slugifyTitle = (value) =>
+  value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 
 function AddPost() {
   const location = useLocation();
   const [post, setCreatePost] = useState({
     image: null,
+    ai_image_id: null,
     title: "",
     slug: "",
     content: "",
@@ -34,6 +45,11 @@ function AddPost() {
   const [isDraftSaved, setIsDraftSaved] = useState(false);
   const [lastSavedTime, setLastSavedTime] = useState(new Date());
   const [wordCount, setWordCount] = useState(0);
+  const [aiWritingAction, setAiWritingAction] = useState("phrase");
+  const [aiWritingSelection, setAiWritingSelection] = useState(null);
+  const [aiImageOpen, setAiImageOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [assistantTab, setAssistantTab] = useState('title');
 
   const user = useUserData();
   const userId = user?.user_id || user?.id;
@@ -41,18 +57,15 @@ function AddPost() {
 
   const [currentTime, setCurrentTime] = useState(() => Date.now());
   const editorRef = useRef(null);
-  const editorContentRef = useRef("");
-
-  const formatText = (command, value = null) => {
-    document.execCommand(command, false, value);
-  };
 
   const getEditorContent = () =>
-    editorRef.current?.innerHTML || editorContentRef.current || "";
+    editorRef.current?.getContent() ?? sanitizeContent(post.content || "");
 
-  const getWordCount = (text = "") => {
-    const cleanText = text.replace(/\s+/g, " ").trim();
-    return cleanText === "" ? 0 : cleanText.split(" ").length;
+  const handleEditorChange = (content) => {
+    setCreatePost((prev) => ({
+      ...prev,
+      content,
+    }));
   };
 
   const handleSaveDraft = () => {
@@ -77,7 +90,6 @@ function AddPost() {
     Toast("success", "Draft saved");
   };
 
-
   useEffect(() => {
     if (!userId) return;
 
@@ -85,7 +97,16 @@ function AddPost() {
     const savedDraft = localStorage.getItem(draftKey);
 
     if (savedDraft) {
-      const parsedDraft = JSON.parse(savedDraft);
+      let parsedDraft = null;
+      try {
+        parsedDraft = JSON.parse(savedDraft);
+      } catch {
+        parsedDraft = null;
+      }
+
+      if (!parsedDraft) return;
+
+      const restoredContent = sanitizeContent(parsedDraft.content || "");
 
       /* eslint-disable-next-line react-hooks/set-state-in-effect */
       setCreatePost((prev) => ({
@@ -95,26 +116,15 @@ function AddPost() {
         category: parsedDraft.category || "",
         tags: parsedDraft.tags || "",
         status: parsedDraft.status || "Draft",
+        content: restoredContent,
       }));
 
       setImagePreview(parsedDraft.imagePreview || "");
-
-      setTimeout(() => {
-        if (editorRef.current) {
-          const savedContent = parsedDraft.content || "";
-          editorRef.current.innerHTML = savedContent;
-          editorContentRef.current = savedContent;
-          setWordCount(getWordCount(editorRef.current.innerText));
-        }
-      }, 0);
-
       setIsDraftSaved(true);
     }
   }, [userId]);
 
-
   useEffect(() => {
-    document.execCommand("styleWithCSS", false, true);
     const interval = setInterval(() => {
       setCurrentTime(Date.now());
     }, 60000);
@@ -140,7 +150,6 @@ function AddPost() {
     };
   }, []);
 
-  
   const handleCreatePostChange = (e) => {
     const { name, value } = e.target;
     setCreatePost((prev) => {
@@ -149,13 +158,32 @@ function AddPost() {
         [name]: value,
       };
       if (name === "title") {
-        updated.slug = value
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-+|-+$/g, "");
+        updated.slug = slugifyTitle(value);
       }
       return updated;
     });
+  };
+
+  const handleUseAITitle = (title) => {
+    setCreatePost((prev) => ({
+      ...prev,
+      title,
+      slug: slugifyTitle(title),
+    }));
+  };
+
+  const handleAIAssist = (context) => {
+    const action = context?.action || 'phrase';
+    setAiWritingAction(action);
+    setAiWritingSelection(context?.selection || null);
+    setAssistantTab('writing');
+    setAssistantOpen(true);
+  };
+
+  const handleUseAIImage = (img) => {
+    if (!img?.url) return;
+    setImagePreview(img.url);
+    setCreatePost((prev) => ({ ...prev, image: null, ai_image_id: img.id }));
   };
 
   const handleFileChange = (e) => {
@@ -165,6 +193,7 @@ function AddPost() {
     setCreatePost((prev) => ({
       ...prev,
       image: file,
+      ai_image_id: null,
     }));
 
     const reader = new FileReader();
@@ -177,12 +206,18 @@ function AddPost() {
   const handleCreatePost = async (e) => {
     e.preventDefault();
     const editorContent = getEditorContent();
+    const editorPlainText = editorRef.current?.getPlainText() ?? "";
 
     if (!userId) {
       Toast("error", "You must be logged in");
       return;
     }
-    if (!post.title || !editorContent || !post.image || !post.category) {
+    if (
+      !post.title ||
+      !editorPlainText.trim() ||
+      (!post.image && !post.ai_image_id) ||
+      !post.category
+    ) {
       Toast("error", "Please fill all required fields");
       return;
     }
@@ -191,8 +226,11 @@ function AddPost() {
       setIsLoading(true);
       const formData = new FormData();
       formData.append("title", post.title);
-      formData.append("slug", post.slug);
-      formData.append("image", post.image);
+      if (post.image instanceof File) {
+        formData.append("image", post.image);
+      } else if (post.ai_image_id) {
+        formData.append("ai_image_id", post.ai_image_id);
+      }
       formData.append("description", editorContent);
       formData.append("tags", post.tags);
       formData.append("category", post.category);
@@ -221,33 +259,36 @@ function AddPost() {
 
   useEffect(() => {
     if (!location.state?.message) return;
-  
+
     Toast("success", location.state.message);
-  
+
     const timer = setTimeout(() => {
       window.scrollTo({
         top: 0,
         behavior: "smooth",
       });
     }, 100);
-  
+
     navigate(location.pathname, {
       replace: true,
       state: {},
     });
-  
+
     return () => clearTimeout(timer);
-  
   }, [location.state, location.pathname, navigate]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
       window.scrollTo(0, 0);
     }, 300);
-  
+
     return () => clearTimeout(timer);
   }, []);
-  
+
+  const selectedCategory = categoryList.find(
+    (category) => String(category.id) === String(post.category),
+  );
+
   return (
     <>
       <Header />
@@ -332,150 +373,114 @@ function AddPost() {
             <div className="write-grid">
               {/* LEFT SIDE */}
               <div className="contentEditable">
-                {/* TOOLBAR */}
-                <div className="editor-toolbar">
-                  <button
-                    className="toolbar-btn"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      formatText("formatBlock", "h1");
-                    }}
-                  >
-                    {" "}
-                    H1{" "}
-                  </button>
-                  <button
-                    className="toolbar-btn"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      formatText("formatBlock", "h2");
-                    }}
-                  >
-                    {" "}
-                    H2{" "}
-                  </button>
-                  <button
-                    className="toolbar-btn"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      formatText("bold");
-                    }}
-                  >
-                    B
-                  </button>
-                  <button
-                    className="toolbar-btn"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      formatText("italic");
-                    }}
-                  >
-                    I
-                  </button>
-                  <button
-                    className="toolbar-btn"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      formatText("underline");
-                    }}
-                  >
-                    U
-                  </button>
-                  <button
-                    className="toolbar-btn"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      formatText("insertUnorderedList");
-                    }}
-                  >
-                    •
-                  </button>
-                  {/* <button
-                    className="toolbar-btn"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      formatText("formatBlock", "<blockquote>");
-                    }}
-                  >
-                    “ ”
-                  </button> */}
-                  <button
-                    className="toolbar-btn"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      formatText("createLink", prompt("Enter URL"));
-                    }}
-                  >
-                    <Link2 />{" "}
-                  </button>
-                  <button className="ai-btn">
-                    <Sparkles /> AI assist
-                  </button>
-                </div>
-
                 <form id="create-post-form" onSubmit={handleCreatePost}>
-                  <label className="cover-upload">
-                    {imagePreview ? (
-                      <img
-                        src={imagePreview}
-                        alt=""
-                        className="cover-preview"
-                      />
-                    ) : (
-                      <>
-                        <div className="cover-icon">
-                          {" "}
-                          <Image />{" "}
-                        </div>
-                        <h4>Add a cover image</h4>
-                        <p>
-                          Drag & drop or click to upload · 1600×840 recommended
-                        </p>
-                      </>
-                    )}
-                    <input type="file" hidden onChange={handleFileChange} />
-                  </label>
-
-                  {/* TITLE */}
-                  <textarea
-                    rows="1"
-                    type="text"
-                    name="title"
-                    className="story-title"
-                    placeholder="An untitled story..."
-                    value={post.title}
-                    onChange={handleCreatePostChange}
-                  />
-
-                  {/* META */}
-                  <div className="story-meta">
-                    <span style={{ color: "#818cf8" }}>
-                      <CalendarDays /> {new Date().toDateString()}
-                    </span>
-                    <span style={{ color: "#a78bfa" }}>
-                      <Clock12 /> {Math.max(1, Math.ceil(wordCount / 200))} min
-                      read{" "}
-                    </span>
-                    <span style={{ color: "#c084fc" }}>
-                      <PenTool /> {wordCount} words
-                    </span>
-                  </div>
-
-                  {/* CONTENT */}
-                  <div
+                  <BlogEditor
                     ref={editorRef}
-                    contentEditable
-                    suppressContentEditableWarning
-                    className="story-editor"
-                    data-placeholder="Tell your story..."
-                    spellCheck={true}
-                    role="textbox"
-                    onInput={(e) => {
-                      editorContentRef.current = e.currentTarget.innerHTML;
-                      setWordCount(getWordCount(e.currentTarget.innerText));
-                    }}
-                  ></div>
+                    editorId={userId ? `add-post-${userId}` : "add-post"}
+                    value={post.content}
+                    onChange={handleEditorChange}
+                    onWordCountChange={setWordCount}
+                    onAIAssist={handleAIAssist}
+                    editorClassName="story-editor"
+                    placeholder="Tell your story..."
+                    ariaLabel="Story content"
+                    beforeEditor={
+                      <>
+                        <label className="cover-upload">
+                          {imagePreview ? (
+                            <img
+                              src={imagePreview}
+                              alt=""
+                              className="cover-preview"
+                            />
+                          ) : (
+                            <>
+                              <div className="cover-icon">
+                                {" "}
+                                <Image />{" "}
+                              </div>
+                              <h4>Add a cover image</h4>
+                              <p>
+                                Drag & drop or click to upload · 1600×840
+                                recommended
+                              </p>
+                            </>
+                          )}
+                          <input
+                            type="file"
+                            hidden
+                            onChange={handleFileChange}
+                          />
+                        </label>
+
+                        {/* TITLE */}
+                        <textarea
+                          rows="1"
+                          type="text"
+                          name="title"
+                          className="story-title"
+                          placeholder="An untitled story..."
+                          value={post.title}
+                          onChange={handleCreatePostChange}
+                        />
+
+                        <AITitleGenerator
+                          existingTitle={post.title}
+                          getContent={() =>
+                            editorRef.current?.getPlainText() ?? ""
+                          }
+                          category={selectedCategory?.title || ""}
+                          keywords={post.tags}
+                          onUseTitle={handleUseAITitle}
+                        />
+                        <div style={{marginTop:12, display:'flex', gap:8, flexWrap:'wrap'}}>
+                          <button type="button" className="ai-btn ai-btn-secondary" onClick={() => { setAssistantTab('title'); setAssistantOpen(true); }}>Open AI Assistant</button>
+                          <button type="button" className="ai-btn ai-btn-secondary" onClick={() => setAiImageOpen((v)=>!v)}>Generate cover image with AI</button>
+                        </div>
+
+                        {/* META */}
+                        <div className="story-meta">
+                          <span style={{ color: "#818cf8" }}>
+                            <CalendarDays /> {new Date().toDateString()}
+                          </span>
+                          <span style={{ color: "#a78bfa" }}>
+                            <Clock12 /> {Math.max(1, Math.ceil(wordCount / 200))}{" "}
+                            min read{" "}
+                          </span>
+                          <span style={{ color: "#c084fc" }}>
+                            <PenTool /> {wordCount} words
+                          </span>
+                        </div>
+                      </>
+                    }
+                  />
                 </form>
+
+                {aiImageOpen ? (
+                  <AIImageGenerator
+                    title={post.title}
+                    category={selectedCategory?.title || ""}
+                    getContent={() => editorRef.current?.getPlainText?.() || ""}
+                    isOpen={aiImageOpen}
+                    onClose={() => setAiImageOpen(false)}
+                    onUseImage={handleUseAIImage}
+                  />
+                ) : null}
+                <AIAssistantPanel
+                  open={assistantOpen}
+                  onClose={() => { setAssistantOpen(false); }}
+                  tab={assistantTab}
+                  onTabChange={setAssistantTab}
+                  title={post.title}
+                  category={selectedCategory?.title || ''}
+                  keywords={post.tags}
+                  getContent={() => editorRef.current?.getPlainText?.() || ''}
+                  onUseTitle={handleUseAITitle}
+                  editorRef={editorRef}
+                  writingSelection={aiWritingSelection}
+                  writingAction={aiWritingAction}
+                  onUseImage={handleUseAIImage}
+                />
               </div>
 
               {/* SIDEBAR */}

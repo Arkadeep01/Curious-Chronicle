@@ -1,0 +1,487 @@
+[
+  {
+    "id": "rewrite-1",
+    "action": "rewrite",
+    "selected_text": "This is sentence 1. It have some grammar issue and need better clarity.",
+    "tone": "professional",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "preserves_meaning": true
+    }
+  },
+  {
+    "id": "rewrite-2",
+    "action": "rewrite",
+    "selected_text": "This is sentence 2. It have some grammar issue and need better clarity.",
+    "tone": "creative",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "preserves_meaning": true
+    }
+  },
+  {
+    "id": "rewrite-3",
+    "action": "rewrite",
+    "selected_text": "This is sentence 3. It have some grammar issue and need better clarity.",
+    "tone": "informative",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "preserves_meaning": true
+    }
+  },
+  {
+    "id": "rewrite-4",
+    "action": "rewrite",
+    "selected_text": "This is sentence 4. It have some grammar issue and need better clarity.",
+    "tone": "academic",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "preserves_meaning": true
+    }
+  },
+  {
+    "id": "rewrite-5",
+    "action": "rewrite",
+    "selected_text": "This is sentence 5. It have some grammar issue and need better clarity.",
+    "tone": "conversational",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "preserves_meaning": true
+    }
+  },
+  {
+    "id": "rewrite-6",
+    "action": "rewrite",
+    "selected_text": "This is sentence 6. It have some grammar issue and need better clarity.",
+    "tone": "informative",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "preserves_meaning": true
+    }
+  },
+  {
+    "id": "rewrite-7",
+    "action": "rewrite",
+    "selected_text": "This is sentence 7. It have some grammar issue and need better clarity.",
+    "tone": "conversational",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "preserves_meaning": true
+    }
+  },
+  {
+    "id": "rewrite-8",
+    "action": "rewrite",
+    "selected_text": "This is sentence 8. It have some grammar issue and need better clarity.",
+    "tone": "neutral",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "preserves_meaning": true
+    }
+  },
+  {
+    "id": "rewrite-9",
+    "action": "rewrite",
+    "selected_text": "This is sentence 9. It have some grammar issue and need better clarity.",
+    "tone": "professional",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "preserves_meaning": true
+    }
+  },
+  {
+    "id": "rewrite-10",
+    "action": "rewrite",
+    "selected_text": "This is sentence 10. It have some grammar issue and need better clarity.",
+    "tone": "creative",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "preserves_meaning": true
+    }
+  },
+  {
+    "id": "rewrite-11",
+    "action": "rewrite",
+    "selected_text": "This is sentence 11. It have some grammar issue and need better clarity.",
+    "tone": "informative",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "preserves_meaning": true
+    }
+  },
+  {
+    "id": "rewrite-12",
+    "action": "rewrite",
+    "selected_text": "This is sentence 12. It have some grammar issue and need better clarity.",
+    "tone": "academic",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "preserves_meaning": true
+    }
+  },
+  {
+    "id": "rewrite-13",
+    "action": "rewrite",
+    "selected_text": "This is sentence 13. It have some grammar issue and need better clarity.",
+    "tone": "conversational",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "preserves_meaning": true
+    }
+  },
+  {
+    "id": "rewrite-14",
+    "action": "rewrite",
+    "selected_text": "This is sentence 14. It have some grammar issue and need better clarity.",
+    "tone": "informative",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "preserves_meaning": true
+    }
+  },
+  {
+    "id": "rewrite-15",
+    "action": "rewrite",
+    "selected_text": "This is sentence 15. It have some grammar issue and need better clarity.",
+    "tone": "conversational",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "preserves_meaning": true
+    }
+  },
+  {
+    "id": "grammar-1",
+    "action": "grammar",
+    "selected_text": "He go to school everyday and dont likes homework 1.",
+    "language": "en",
+    "expected": {
+      "non_empty": true
+    },
+    "tone": null
+  },
+  {
+    "id": "grammar-2",
+    "action": "grammar",
+    "selected_text": "He go to school everyday and dont likes homework 2.",
+    "language": "en",
+    "expected": {
+      "non_empty": true
+    },
+    "tone": null
+  },
+  {
+    "id": "grammar-3",
+    "action": "grammar",
+    "selected_text": "He go to school everyday and dont likes homework 3.",
+    "language": "en",
+    "expected": {
+      "non_empty": true
+    },
+    "tone": null
+  },
+  {
+    "id": "grammar-4",
+    "action": "grammar",
+    "selected_text": "He go to school everyday and dont likes homework 4.",
+    "language": "en",
+    "expected": {
+      "non_empty": true
+    },
+    "tone": null
+  },
+  {
+    "id": "grammar-5",
+    "action": "grammar",
+    "selected_text": "He go to school everyday and dont likes homework 5.",
+    "language": "en",
+    "expected": {
+      "non_empty": true
+    },
+    "tone": null
+  },
+  {
+    "id": "grammar-6",
+    "action": "grammar",
+    "selected_text": "He go to school everyday and dont likes homework 6.",
+    "language": "en",
+    "expected": {
+      "non_empty": true
+    },
+    "tone": null
+  },
+  {
+    "id": "grammar-7",
+    "action": "grammar",
+    "selected_text": "He go to school everyday and dont likes homework 7.",
+    "language": "en",
+    "expected": {
+      "non_empty": true
+    },
+    "tone": null
+  },
+  {
+    "id": "grammar-8",
+    "action": "grammar",
+    "selected_text": "He go to school everyday and dont likes homework 8.",
+    "language": "en",
+    "expected": {
+      "non_empty": true
+    },
+    "tone": null
+  },
+  {
+    "id": "grammar-9",
+    "action": "grammar",
+    "selected_text": "He go to school everyday and dont likes homework 9.",
+    "language": "en",
+    "expected": {
+      "non_empty": true
+    },
+    "tone": null
+  },
+  {
+    "id": "grammar-10",
+    "action": "grammar",
+    "selected_text": "He go to school everyday and dont likes homework 10.",
+    "language": "en",
+    "expected": {
+      "non_empty": true
+    },
+    "tone": null
+  },
+  {
+    "id": "tone-1",
+    "action": "tone",
+    "selected_text": "Please submit the report immediately.",
+    "tone": "professional",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "tone": "professional"
+    }
+  },
+  {
+    "id": "tone-2",
+    "action": "tone",
+    "selected_text": "Please submit the report immediately.",
+    "tone": "creative",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "tone": "creative"
+    }
+  },
+  {
+    "id": "tone-3",
+    "action": "tone",
+    "selected_text": "Please submit the report immediately.",
+    "tone": "informative",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "tone": "informative"
+    }
+  },
+  {
+    "id": "tone-4",
+    "action": "tone",
+    "selected_text": "Please submit the report immediately.",
+    "tone": "academic",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "tone": "academic"
+    }
+  },
+  {
+    "id": "tone-5",
+    "action": "tone",
+    "selected_text": "Please submit the report immediately.",
+    "tone": "conversational",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "tone": "conversational"
+    }
+  },
+  {
+    "id": "tone-6",
+    "action": "tone",
+    "selected_text": "Please submit the report immediately.",
+    "tone": "informative",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "tone": "seo"
+    }
+  },
+  {
+    "id": "tone-7",
+    "action": "tone",
+    "selected_text": "Please submit the report immediately.",
+    "tone": "conversational",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "tone": "question"
+    }
+  },
+  {
+    "id": "tone-8",
+    "action": "tone",
+    "selected_text": "Please submit the report immediately.",
+    "tone": "neutral",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "tone": "short"
+    }
+  },
+  {
+    "id": "tone-9",
+    "action": "tone",
+    "selected_text": "Please submit the report immediately.",
+    "tone": "professional",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "tone": "professional"
+    }
+  },
+  {
+    "id": "tone-10",
+    "action": "tone",
+    "selected_text": "Please submit the report immediately.",
+    "tone": "creative",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "tone": "creative"
+    }
+  },
+  {
+    "id": "continue-1",
+    "action": "continue",
+    "before_text": "Remote work has changed how teams collaborate. In section 1, we look at communication habits.",
+    "title": "Remote Work",
+    "language": "en",
+    "expected": {
+      "non_empty": true
+    },
+    "tone": null
+  },
+  {
+    "id": "continue-2",
+    "action": "continue",
+    "before_text": "Remote work has changed how teams collaborate. In section 2, we look at communication habits.",
+    "title": "Remote Work",
+    "language": "en",
+    "expected": {
+      "non_empty": true
+    },
+    "tone": null
+  },
+  {
+    "id": "continue-3",
+    "action": "continue",
+    "before_text": "Remote work has changed how teams collaborate. In section 3, we look at communication habits.",
+    "title": "Remote Work",
+    "language": "en",
+    "expected": {
+      "non_empty": true
+    },
+    "tone": null
+  },
+  {
+    "id": "continue-4",
+    "action": "continue",
+    "before_text": "Remote work has changed how teams collaborate. In section 4, we look at communication habits.",
+    "title": "Remote Work",
+    "language": "en",
+    "expected": {
+      "non_empty": true
+    },
+    "tone": null
+  },
+  {
+    "id": "continue-5",
+    "action": "continue",
+    "before_text": "Remote work has changed how teams collaborate. In section 5, we look at communication habits.",
+    "title": "Remote Work",
+    "language": "en",
+    "expected": {
+      "non_empty": true
+    },
+    "tone": null
+  },
+  {
+    "id": "continue-6",
+    "action": "continue",
+    "before_text": "Remote work has changed how teams collaborate. In section 6, we look at communication habits.",
+    "title": "Remote Work",
+    "language": "en",
+    "expected": {
+      "non_empty": true
+    },
+    "tone": null
+  },
+  {
+    "id": "continue-7",
+    "action": "continue",
+    "before_text": "Remote work has changed how teams collaborate. In section 7, we look at communication habits.",
+    "title": "Remote Work",
+    "language": "en",
+    "expected": {
+      "non_empty": true
+    },
+    "tone": null
+  },
+  {
+    "id": "continue-8",
+    "action": "continue",
+    "before_text": "Remote work has changed how teams collaborate. In section 8, we look at communication habits.",
+    "title": "Remote Work",
+    "language": "en",
+    "expected": {
+      "non_empty": true
+    },
+    "tone": null
+  },
+  {
+    "id": "continue-9",
+    "action": "continue",
+    "before_text": "Remote work has changed how teams collaborate. In section 9, we look at communication habits.",
+    "title": "Remote Work",
+    "language": "en",
+    "expected": {
+      "non_empty": true
+    },
+    "tone": null
+  },
+  {
+    "id": "continue-10",
+    "action": "continue",
+    "before_text": "Remote work has changed how teams collaborate. In section 10, we look at communication habits.",
+    "title": "Remote Work",
+    "language": "en",
+    "expected": {
+      "non_empty": true
+    },
+    "tone": null
+  }
+]

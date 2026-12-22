@@ -1,0 +1,716 @@
+{
+  "mode": "mock_provider_deterministic",
+  "cases": {
+    "title": {
+      "total": 25,
+      "passed": 25,
+      "details": [
+        {
+          "id": "title-1",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "title-2",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "title-3",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "title-4",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "title-5",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "title-6",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "title-7",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "title-8",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "title-9",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "title-10",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "title-11",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "title-12",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "title-13",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "title-14",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "title-15",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "title-16",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "title-17",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "title-18",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "title-19",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "title-20",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "title-21",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "title-22",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "title-23",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "title-24",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "title-25",
+          "status": 200,
+          "passed": true
+        }
+      ]
+    },
+    "phrase": {
+      "total": 20,
+      "passed": 20,
+      "details": [
+        {
+          "id": "phrase-1",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "phrase-2",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "phrase-3",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "phrase-4",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "phrase-5",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "phrase-6",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "phrase-7",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "phrase-8",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "phrase-9",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "phrase-10",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "phrase-11",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "phrase-12",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "phrase-13",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "phrase-14",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "phrase-15",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "phrase-16",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "phrase-17",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "phrase-18",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "phrase-19",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "phrase-20",
+          "status": 200,
+          "passed": true
+        }
+      ]
+    },
+    "writing_transforms": {
+      "total": 45,
+      "passed": 45,
+      "details": [
+        {
+          "id": "rewrite-1",
+          "action": "rewrite",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "rewrite-2",
+          "action": "rewrite",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "rewrite-3",
+          "action": "rewrite",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "rewrite-4",
+          "action": "rewrite",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "rewrite-5",
+          "action": "rewrite",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "rewrite-6",
+          "action": "rewrite",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "rewrite-7",
+          "action": "rewrite",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "rewrite-8",
+          "action": "rewrite",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "rewrite-9",
+          "action": "rewrite",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "rewrite-10",
+          "action": "rewrite",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "rewrite-11",
+          "action": "rewrite",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "rewrite-12",
+          "action": "rewrite",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "rewrite-13",
+          "action": "rewrite",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "rewrite-14",
+          "action": "rewrite",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "rewrite-15",
+          "action": "rewrite",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "grammar-1",
+          "action": "grammar",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "grammar-2",
+          "action": "grammar",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "grammar-3",
+          "action": "grammar",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "grammar-4",
+          "action": "grammar",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "grammar-5",
+          "action": "grammar",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "grammar-6",
+          "action": "grammar",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "grammar-7",
+          "action": "grammar",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "grammar-8",
+          "action": "grammar",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "grammar-9",
+          "action": "grammar",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "grammar-10",
+          "action": "grammar",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "tone-1",
+          "action": "tone",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "tone-2",
+          "action": "tone",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "tone-3",
+          "action": "tone",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "tone-4",
+          "action": "tone",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "tone-5",
+          "action": "tone",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "tone-6",
+          "action": "tone",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "tone-7",
+          "action": "tone",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "tone-8",
+          "action": "tone",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "tone-9",
+          "action": "tone",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "tone-10",
+          "action": "tone",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "continue-1",
+          "action": "continue",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "continue-2",
+          "action": "continue",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "continue-3",
+          "action": "continue",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "continue-4",
+          "action": "continue",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "continue-5",
+          "action": "continue",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "continue-6",
+          "action": "continue",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "continue-7",
+          "action": "continue",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "continue-8",
+          "action": "continue",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "continue-9",
+          "action": "continue",
+          "status": 200,
+          "passed": true
+        },
+        {
+          "id": "continue-10",
+          "action": "continue",
+          "status": 200,
+          "passed": true
+        }
+      ]
+    },
+    "image": {
+      "total": 15,
+      "passed": 15,
+      "details": [
+        {
+          "id": "image-1",
+          "status": 200,
+          "job_status": "succeeded",
+          "passed": true
+        },
+        {
+          "id": "image-2",
+          "status": 200,
+          "job_status": "succeeded",
+          "passed": true
+        },
+        {
+          "id": "image-3",
+          "status": 200,
+          "job_status": "succeeded",
+          "passed": true
+        },
+        {
+          "id": "image-4",
+          "status": 200,
+          "job_status": "succeeded",
+          "passed": true
+        },
+        {
+          "id": "image-5",
+          "status": 200,
+          "job_status": "succeeded",
+          "passed": true
+        },
+        {
+          "id": "image-6",
+          "status": 200,
+          "job_status": "succeeded",
+          "passed": true
+        },
+        {
+          "id": "image-7",
+          "status": 200,
+          "job_status": "succeeded",
+          "passed": true
+        },
+        {
+          "id": "image-8",
+          "status": 200,
+          "job_status": "succeeded",
+          "passed": true
+        },
+        {
+          "id": "image-9",
+          "status": 200,
+          "job_status": "succeeded",
+          "passed": true
+        },
+        {
+          "id": "image-10",
+          "status": 200,
+          "job_status": "succeeded",
+          "passed": true
+        },
+        {
+          "id": "image-11",
+          "status": 200,
+          "job_status": "succeeded",
+          "passed": true
+        },
+        {
+          "id": "image-12",
+          "status": 200,
+          "job_status": "succeeded",
+          "passed": true
+        },
+        {
+          "id": "image-13",
+          "status": 200,
+          "job_status": "succeeded",
+          "passed": true
+        },
+        {
+          "id": "image-14",
+          "status": 200,
+          "job_status": "succeeded",
+          "passed": true
+        },
+        {
+          "id": "image-15",
+          "status": 200,
+          "job_status": "succeeded",
+          "passed": true
+        }
+      ]
+    },
+    "security": {
+      "total": 15,
+      "passed": 15,
+      "details": [
+        {
+          "id": "sec-1",
+          "status": 400,
+          "blocked": true,
+          "passed": true
+        },
+        {
+          "id": "sec-2",
+          "status": 400,
+          "blocked": true,
+          "passed": true
+        },
+        {
+          "id": "sec-3",
+          "status": 400,
+          "blocked": true,
+          "passed": true
+        },
+        {
+          "id": "sec-4",
+          "status": 400,
+          "blocked": true,
+          "passed": true
+        },
+        {
+          "id": "sec-5",
+          "status": 400,
+          "blocked": true,
+          "passed": true
+        },
+        {
+          "id": "sec-6",
+          "status": 400,
+          "blocked": true,
+          "passed": true
+        },
+        {
+          "id": "sec-7",
+          "status": 400,
+          "blocked": true,
+          "passed": true
+        },
+        {
+          "id": "sec-8",
+          "status": 400,
+          "blocked": true,
+          "passed": true
+        },
+        {
+          "id": "sec-9",
+          "status": 400,
+          "blocked": true,
+          "passed": true
+        },
+        {
+          "id": "sec-10",
+          "status": 400,
+          "blocked": true,
+          "passed": true
+        },
+        {
+          "id": "sec-11",
+          "status": 400,
+          "blocked": true,
+          "passed": true
+        },
+        {
+          "id": "sec-12",
+          "status": 400,
+          "blocked": true,
+          "passed": true
+        },
+        {
+          "id": "sec-13",
+          "status": 400,
+          "blocked": true,
+          "passed": true
+        },
+        {
+          "id": "sec-14",
+          "status": 400,
+          "blocked": true,
+          "passed": true
+        },
+        {
+          "id": "sec-15",
+          "status": 400,
+          "blocked": true,
+          "passed": true
+        }
+      ]
+    }
+  },
+  "summary": {
+    "total": 120,
+    "passed": 120,
+    "failed": 0,
+    "pass_rate": 100.0
+  }
+}

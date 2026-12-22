@@ -3,9 +3,9 @@ import { useAuthStore } from '../store/auth';
 
 const PrivateRoute = ({ children }) => {
     const isLoggedIn = useAuthStore((state) => state.isLoggedIn());
-    const _hasHydrated = useAuthStore((state) => state._hasHydrated);
+    const isAuthReady = useAuthStore((state) => state.isAuthReady);
 
-    if (!_hasHydrated) {
+    if (!isAuthReady) {
         return (
             <div style={{
                 display: 'flex',

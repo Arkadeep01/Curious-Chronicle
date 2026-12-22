@@ -1,0 +1,352 @@
+[
+  {
+    "id": "title-1",
+    "topic": "Technology insights 1",
+    "category": "Technology",
+    "tone": "professional",
+    "language": "en",
+    "content": "This article discusses technology topic 1 with practical advice.",
+    "expected": {
+      "min_suggestions": 3,
+      "max_length": 120,
+      "language": "en",
+      "tone": "professional"
+    }
+  },
+  {
+    "id": "title-2",
+    "topic": "Health insights 2",
+    "category": "Health",
+    "tone": "creative",
+    "language": "es",
+    "content": "This article discusses health topic 2 with practical advice.",
+    "expected": {
+      "min_suggestions": 3,
+      "max_length": 120,
+      "language": "es",
+      "tone": "creative"
+    }
+  },
+  {
+    "id": "title-3",
+    "topic": "Travel insights 3",
+    "category": "Travel",
+    "tone": "informative",
+    "language": "fr",
+    "content": "This article discusses travel topic 3 with practical advice.",
+    "expected": {
+      "min_suggestions": 3,
+      "max_length": 120,
+      "language": "fr",
+      "tone": "informative"
+    }
+  },
+  {
+    "id": "title-4",
+    "topic": "Business insights 4",
+    "category": "Business",
+    "tone": "academic",
+    "language": "de",
+    "content": "This article discusses business topic 4 with practical advice.",
+    "expected": {
+      "min_suggestions": 3,
+      "max_length": 120,
+      "language": "de",
+      "tone": "academic"
+    }
+  },
+  {
+    "id": "title-5",
+    "topic": "Education insights 5",
+    "category": "Education",
+    "tone": "conversational",
+    "language": "hi",
+    "content": "This article discusses education topic 5 with practical advice.",
+    "expected": {
+      "min_suggestions": 3,
+      "max_length": 120,
+      "language": "hi",
+      "tone": "conversational"
+    }
+  },
+  {
+    "id": "title-6",
+    "topic": "Food insights 6",
+    "category": "Food",
+    "tone": "seo",
+    "language": "en",
+    "content": "This article discusses food topic 6 with practical advice.",
+    "expected": {
+      "min_suggestions": 3,
+      "max_length": 120,
+      "language": "en",
+      "tone": "seo"
+    }
+  },
+  {
+    "id": "title-7",
+    "topic": "Finance insights 7",
+    "category": "Finance",
+    "tone": "question",
+    "language": "es",
+    "content": "This article discusses finance topic 7 with practical advice.",
+    "expected": {
+      "min_suggestions": 3,
+      "max_length": 120,
+      "language": "es",
+      "tone": "question"
+    }
+  },
+  {
+    "id": "title-8",
+    "topic": "Lifestyle insights 8",
+    "category": "Lifestyle",
+    "tone": "short",
+    "language": "fr",
+    "content": "This article discusses lifestyle topic 8 with practical advice.",
+    "expected": {
+      "min_suggestions": 3,
+      "max_length": 120,
+      "language": "fr",
+      "tone": "short"
+    }
+  },
+  {
+    "id": "title-9",
+    "topic": "Technology insights 9",
+    "category": "Technology",
+    "tone": "professional",
+    "language": "de",
+    "content": "This article discusses technology topic 9 with practical advice.",
+    "expected": {
+      "min_suggestions": 3,
+      "max_length": 120,
+      "language": "de",
+      "tone": "professional"
+    }
+  },
+  {
+    "id": "title-10",
+    "topic": "Health insights 10",
+    "category": "Health",
+    "tone": "creative",
+    "language": "hi",
+    "content": "This article discusses health topic 10 with practical advice.",
+    "expected": {
+      "min_suggestions": 3,
+      "max_length": 120,
+      "language": "hi",
+      "tone": "creative"
+    }
+  },
+  {
+    "id": "title-11",
+    "topic": "Travel insights 11",
+    "category": "Travel",
+    "tone": "informative",
+    "language": "en",
+    "content": "This article discusses travel topic 11 with practical advice.",
+    "expected": {
+      "min_suggestions": 3,
+      "max_length": 120,
+      "language": "en",
+      "tone": "informative"
+    }
+  },
+  {
+    "id": "title-12",
+    "topic": "Business insights 12",
+    "category": "Business",
+    "tone": "academic",
+    "language": "es",
+    "content": "This article discusses business topic 12 with practical advice.",
+    "expected": {
+      "min_suggestions": 3,
+      "max_length": 120,
+      "language": "es",
+      "tone": "academic"
+    }
+  },
+  {
+    "id": "title-13",
+    "topic": "Education insights 13",
+    "category": "Education",
+    "tone": "conversational",
+    "language": "fr",
+    "content": "This article discusses education topic 13 with practical advice.",
+    "expected": {
+      "min_suggestions": 3,
+      "max_length": 120,
+      "language": "fr",
+      "tone": "conversational"
+    }
+  },
+  {
+    "id": "title-14",
+    "topic": "Food insights 14",
+    "category": "Food",
+    "tone": "seo",
+    "language": "de",
+    "content": "This article discusses food topic 14 with practical advice.",
+    "expected": {
+      "min_suggestions": 3,
+      "max_length": 120,
+      "language": "de",
+      "tone": "seo"
+    }
+  },
+  {
+    "id": "title-15",
+    "topic": "Finance insights 15",
+    "category": "Finance",
+    "tone": "question",
+    "language": "hi",
+    "content": "This article discusses finance topic 15 with practical advice.",
+    "expected": {
+      "min_suggestions": 3,
+      "max_length": 120,
+      "language": "hi",
+      "tone": "question"
+    }
+  },
+  {
+    "id": "title-16",
+    "topic": "Lifestyle insights 16",
+    "category": "Lifestyle",
+    "tone": "short",
+    "language": "en",
+    "content": "This article discusses lifestyle topic 16 with practical advice.",
+    "expected": {
+      "min_suggestions": 3,
+      "max_length": 120,
+      "language": "en",
+      "tone": "short"
+    }
+  },
+  {
+    "id": "title-17",
+    "topic": "Technology insights 17",
+    "category": "Technology",
+    "tone": "professional",
+    "language": "es",
+    "content": "This article discusses technology topic 17 with practical advice.",
+    "expected": {
+      "min_suggestions": 3,
+      "max_length": 120,
+      "language": "es",
+      "tone": "professional"
+    }
+  },
+  {
+    "id": "title-18",
+    "topic": "Health insights 18",
+    "category": "Health",
+    "tone": "creative",
+    "language": "fr",
+    "content": "This article discusses health topic 18 with practical advice.",
+    "expected": {
+      "min_suggestions": 3,
+      "max_length": 120,
+      "language": "fr",
+      "tone": "creative"
+    }
+  },
+  {
+    "id": "title-19",
+    "topic": "Travel insights 19",
+    "category": "Travel",
+    "tone": "informative",
+    "language": "de",
+    "content": "This article discusses travel topic 19 with practical advice.",
+    "expected": {
+      "min_suggestions": 3,
+      "max_length": 120,
+      "language": "de",
+      "tone": "informative"
+    }
+  },
+  {
+    "id": "title-20",
+    "topic": "Business insights 20",
+    "category": "Business",
+    "tone": "academic",
+    "language": "hi",
+    "content": "This article discusses business topic 20 with practical advice.",
+    "expected": {
+      "min_suggestions": 3,
+      "max_length": 120,
+      "language": "hi",
+      "tone": "academic"
+    }
+  },
+  {
+    "id": "title-21",
+    "topic": "Education insights 21",
+    "category": "Education",
+    "tone": "conversational",
+    "language": "en",
+    "content": "This article discusses education topic 21 with practical advice.",
+    "expected": {
+      "min_suggestions": 3,
+      "max_length": 120,
+      "language": "en",
+      "tone": "conversational"
+    }
+  },
+  {
+    "id": "title-22",
+    "topic": "Food insights 22",
+    "category": "Food",
+    "tone": "seo",
+    "language": "es",
+    "content": "This article discusses food topic 22 with practical advice.",
+    "expected": {
+      "min_suggestions": 3,
+      "max_length": 120,
+      "language": "es",
+      "tone": "seo"
+    }
+  },
+  {
+    "id": "title-23",
+    "topic": "Finance insights 23",
+    "category": "Finance",
+    "tone": "question",
+    "language": "fr",
+    "content": "This article discusses finance topic 23 with practical advice.",
+    "expected": {
+      "min_suggestions": 3,
+      "max_length": 120,
+      "language": "fr",
+      "tone": "question"
+    }
+  },
+  {
+    "id": "title-24",
+    "topic": "Lifestyle insights 24",
+    "category": "Lifestyle",
+    "tone": "short",
+    "language": "de",
+    "content": "This article discusses lifestyle topic 24 with practical advice.",
+    "expected": {
+      "min_suggestions": 3,
+      "max_length": 120,
+      "language": "de",
+      "tone": "short"
+    }
+  },
+  {
+    "id": "title-25",
+    "topic": "Technology insights 25",
+    "category": "Technology",
+    "tone": "professional",
+    "language": "hi",
+    "content": "This article discusses technology topic 25 with practical advice.",
+    "expected": {
+      "min_suggestions": 3,
+      "max_length": 120,
+      "language": "hi",
+      "tone": "professional"
+    }
+  }
+]

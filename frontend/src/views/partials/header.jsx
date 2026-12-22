@@ -1,6 +1,5 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FaUser } from "react-icons/fa";
-import Toast from "../../plugin/toast";
 import { useAuthStore } from "../../store/auth";
 import { UserRoundPen, LogOut } from "lucide-react";
 import { useState } from "react";
@@ -91,8 +90,8 @@ function Header() {
 
                   <button
                     onClick={async () => {
-                      logoutUser();
-                      Toast("success", "Logged out successfully");
+                      setOpen(false);
+                      await logoutUser();
                       navigate("/login");
                     }}
                   >

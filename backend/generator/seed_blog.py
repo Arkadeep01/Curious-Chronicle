@@ -2,8 +2,12 @@
 Create demo users, categories, and blog posts for Curious Chronicle.
 
 Usage (from backend/):
-    python manage.py seed_blog
-    python manage.py seed_blog --clear
+    python manage.py seed_blog --password '<strong-password>'
+    python manage.py seed_blog --clear --password '<strong-password>'
+
+The password may instead be supplied through the SEED_BLOG_PASSWORD
+environment variable. Seeding when DEBUG=False also requires the explicit
+--allow-production flag.
 """
 
 from datetime import timedelta
@@ -19,7 +23,6 @@ from django.utils.text import slugify
 from api.models import Category, Post, Profile, User
 
 from generator.data import (
-    DEFAULT_SEED_PASSWORD,
     SEED_CATEGORIES,
     SEED_EMAIL_DOMAIN,
     SEED_POST_IMAGE_FILES,
@@ -193,7 +196,8 @@ def run_seed(clear=False, password=None, stdout=None):
 
     Returns a dict summary for tests or programmatic use.
     """
-    password = password or DEFAULT_SEED_PASSWORD
+    if not password:
+        raise ValueError("An explicit password is required to seed demo accounts.")
 
     if clear:
         clear_seed_data(stdout=stdout)
@@ -212,7 +216,6 @@ def run_seed(clear=False, password=None, stdout=None):
         "posts_skipped": skipped,
         "profile_images_assigned": profile_images_assigned,
         "post_images_assigned": post_images_assigned,
-        "password": password,
         "email_domain": SEED_EMAIL_DOMAIN,
     }
 
@@ -225,7 +228,7 @@ def run_seed(clear=False, password=None, stdout=None):
     _write(stdout, f"  Posts skipped (missing deps): {summary['posts_skipped']}")
     _write(stdout, f"  Profile images assigned: {summary['profile_images_assigned']}")
     _write(stdout, f"  Post images assigned: {summary['post_images_assigned']}")
-    _write(stdout, f"  Login password for all demo accounts: {password}")
+    _write(stdout, "  Use the explicitly supplied password to sign in to the demo accounts.")
     _write(stdout, "")
     _write(stdout, "Demo accounts (email is the login):")
     for item in SEED_USERS:

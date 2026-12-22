@@ -4,7 +4,6 @@ All demo accounts use the domain @demo.curiouschronicle.app
 """
 
 SEED_EMAIL_DOMAIN = "demo.curiouschronicle.app"
-DEFAULT_SEED_PASSWORD = "Demo@12345"
 
 SEED_USERS = [
     {

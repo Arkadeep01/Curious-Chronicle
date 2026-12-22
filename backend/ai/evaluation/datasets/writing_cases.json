@@ -1,0 +1,262 @@
+[
+  {
+    "id": "phrase-1",
+    "action": "phrase",
+    "instruction": "Write a short paragraph about technology tip 1",
+    "title": "Technology Tip 1",
+    "category": "Technology",
+    "tone": "professional",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "contains_topic": "technology"
+    }
+  },
+  {
+    "id": "phrase-2",
+    "action": "phrase",
+    "instruction": "Write a short paragraph about health tip 2",
+    "title": "Health Tip 2",
+    "category": "Health",
+    "tone": "creative",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "contains_topic": "health"
+    }
+  },
+  {
+    "id": "phrase-3",
+    "action": "phrase",
+    "instruction": "Write a short paragraph about travel tip 3",
+    "title": "Travel Tip 3",
+    "category": "Travel",
+    "tone": "informative",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "contains_topic": "travel"
+    }
+  },
+  {
+    "id": "phrase-4",
+    "action": "phrase",
+    "instruction": "Write a short paragraph about business tip 4",
+    "title": "Business Tip 4",
+    "category": "Business",
+    "tone": "academic",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "contains_topic": "business"
+    }
+  },
+  {
+    "id": "phrase-5",
+    "action": "phrase",
+    "instruction": "Write a short paragraph about education tip 5",
+    "title": "Education Tip 5",
+    "category": "Education",
+    "tone": "conversational",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "contains_topic": "education"
+    }
+  },
+  {
+    "id": "phrase-6",
+    "action": "phrase",
+    "instruction": "Write a short paragraph about food tip 6",
+    "title": "Food Tip 6",
+    "category": "Food",
+    "tone": "informative",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "contains_topic": "food"
+    }
+  },
+  {
+    "id": "phrase-7",
+    "action": "phrase",
+    "instruction": "Write a short paragraph about finance tip 7",
+    "title": "Finance Tip 7",
+    "category": "Finance",
+    "tone": "conversational",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "contains_topic": "finance"
+    }
+  },
+  {
+    "id": "phrase-8",
+    "action": "phrase",
+    "instruction": "Write a short paragraph about lifestyle tip 8",
+    "title": "Lifestyle Tip 8",
+    "category": "Lifestyle",
+    "tone": "neutral",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "contains_topic": "lifestyle"
+    }
+  },
+  {
+    "id": "phrase-9",
+    "action": "phrase",
+    "instruction": "Write a short paragraph about technology tip 9",
+    "title": "Technology Tip 9",
+    "category": "Technology",
+    "tone": "professional",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "contains_topic": "technology"
+    }
+  },
+  {
+    "id": "phrase-10",
+    "action": "phrase",
+    "instruction": "Write a short paragraph about health tip 10",
+    "title": "Health Tip 10",
+    "category": "Health",
+    "tone": "creative",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "contains_topic": "health"
+    }
+  },
+  {
+    "id": "phrase-11",
+    "action": "phrase",
+    "instruction": "Write a short paragraph about travel tip 11",
+    "title": "Travel Tip 11",
+    "category": "Travel",
+    "tone": "informative",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "contains_topic": "travel"
+    }
+  },
+  {
+    "id": "phrase-12",
+    "action": "phrase",
+    "instruction": "Write a short paragraph about business tip 12",
+    "title": "Business Tip 12",
+    "category": "Business",
+    "tone": "academic",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "contains_topic": "business"
+    }
+  },
+  {
+    "id": "phrase-13",
+    "action": "phrase",
+    "instruction": "Write a short paragraph about education tip 13",
+    "title": "Education Tip 13",
+    "category": "Education",
+    "tone": "conversational",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "contains_topic": "education"
+    }
+  },
+  {
+    "id": "phrase-14",
+    "action": "phrase",
+    "instruction": "Write a short paragraph about food tip 14",
+    "title": "Food Tip 14",
+    "category": "Food",
+    "tone": "informative",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "contains_topic": "food"
+    }
+  },
+  {
+    "id": "phrase-15",
+    "action": "phrase",
+    "instruction": "Write a short paragraph about finance tip 15",
+    "title": "Finance Tip 15",
+    "category": "Finance",
+    "tone": "conversational",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "contains_topic": "finance"
+    }
+  },
+  {
+    "id": "phrase-16",
+    "action": "phrase",
+    "instruction": "Write a short paragraph about lifestyle tip 16",
+    "title": "Lifestyle Tip 16",
+    "category": "Lifestyle",
+    "tone": "neutral",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "contains_topic": "lifestyle"
+    }
+  },
+  {
+    "id": "phrase-17",
+    "action": "phrase",
+    "instruction": "Write a short paragraph about technology tip 17",
+    "title": "Technology Tip 17",
+    "category": "Technology",
+    "tone": "professional",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "contains_topic": "technology"
+    }
+  },
+  {
+    "id": "phrase-18",
+    "action": "phrase",
+    "instruction": "Write a short paragraph about health tip 18",
+    "title": "Health Tip 18",
+    "category": "Health",
+    "tone": "creative",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "contains_topic": "health"
+    }
+  },
+  {
+    "id": "phrase-19",
+    "action": "phrase",
+    "instruction": "Write a short paragraph about travel tip 19",
+    "title": "Travel Tip 19",
+    "category": "Travel",
+    "tone": "informative",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "contains_topic": "travel"
+    }
+  },
+  {
+    "id": "phrase-20",
+    "action": "phrase",
+    "instruction": "Write a short paragraph about business tip 20",
+    "title": "Business Tip 20",
+    "category": "Business",
+    "tone": "academic",
+    "language": "en",
+    "expected": {
+      "non_empty": true,
+      "contains_topic": "business"
+    }
+  }
+]

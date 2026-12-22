@@ -3,6 +3,7 @@ import { useLocation, Link } from "react-router-dom";
 import Header from "../views/partials/header";
 import Footer from "../views/partials/footer";
 import moment from "moment";
+import { sanitizeContent } from "../utils/sanitizeContent";
 
 function Preview() {
   const location = useLocation();
@@ -52,10 +53,11 @@ function Preview() {
             lineHeight: "1.8",
           }}
           dangerouslySetInnerHTML={{
-            __html:
+            __html: sanitizeContent(
               post.content ||
-              post.description ||
-              "<p>No content written yet...</p>",
+                post.description ||
+                "<p>No content written yet...</p>"
+            ),
           }}
         ></div>
 

@@ -1,10 +1,14 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 from django.db.models.signals import post_save
-from django.utils.safestring import mark_safe
+from django.utils.html import format_html
 from django.utils.text import slugify
 from shortuuid.django_fields import ShortUUIDField
 import shortuuid
+
+from api.utils.links import safe_social_url
+from api.utils.sanitize import sanitize_html, sanitize_plain_text
+from api.utils.uploads import validate_image_upload
 
 
 # ----------------------------
@@ -14,9 +18,8 @@ class User(AbstractUser):
   username = models.CharField(unique=True, max_length=255)
   email = models.EmailField(unique=True)
   full_name = models.CharField(max_length=255, null=True)
-  otp = models.CharField(max_length=255, null=True, blank=True)
-  otp_expiry = models.DateTimeField(null=True, blank=True)
-  reset_token = models.CharField(max_length=255, null=True, blank=True)
+  reset_token_hash = models.CharField(max_length=64, null=True, blank=True)
+  reset_token_expiry = models.DateTimeField(null=True, blank=True)
   
   USERNAME_FIELD = 'email'
   REQUIRED_FIELDS = ['username']
@@ -44,7 +47,7 @@ class User(AbstractUser):
 # ----------------------------
 class Profile(models.Model):
   user = models.OneToOneField(User, on_delete=models.CASCADE)
-  image = models.ImageField(upload_to="image", default="default/default-user.jpg", null=True, blank=True)
+  image = models.ImageField(upload_to="image", default="default/default-user.jpg", null=True, blank=True, validators=[validate_image_upload])
   full_name = models.CharField(max_length=255, null=True, blank=True)
   bio = models.TextField(null=True, blank=True)
   about = models.TextField(null=True, blank=True)
@@ -61,10 +64,22 @@ class Profile(models.Model):
     if self.full_name == "" or self.full_name == None:
       self.full_name = self.user.full_name
 
+    self.facebook = safe_social_url(self.facebook)
+    self.twitter = safe_social_url(self.twitter)
+
     super(Profile, self).save(*args, **kwargs)
 
   def thumbnail(self):
-    return mark_safe('<img src="/media/%s" width="50" height="50" object-fit:"cover" style="border-radius: 30px; object-fit: cover;" />' % (self.image))
+    if not self.image:
+      return ""
+    try:
+      image_url = self.image.url
+    except ValueError:
+      return ""
+    return format_html(
+      '<img src="{}" width="50" height="50" style="border-radius: 30px; object-fit: cover;" />',
+      image_url,
+    )
 
 
 def create_user_profile(sender, instance, created, **kwargs):
@@ -84,7 +99,7 @@ post_save.connect(save_user_profile, sender=User)
 # ----------------------------
 class Category(models.Model):
   title = models.CharField(max_length=255)
-  image = models.ImageField(upload_to="image", null=True, blank=True)
+  image = models.ImageField(upload_to="image", null=True, blank=True, validators=[validate_image_upload])
   slug = models.SlugField(max_length=255, unique=True, null=True, blank=True)
 
   def __str__(self) -> str:
@@ -120,7 +135,7 @@ class Post(models.Model):
   category = models.ForeignKey(Category, on_delete=models.CASCADE, null=True, blank=True, related_name="posts")  
   title = models.CharField(max_length=255)
   description =models.TextField(null=True, blank=True)
-  image = models.ImageField(upload_to="image", null=True, blank=True)
+  image = models.ImageField(upload_to="image", null=True, blank=True, validators=[validate_image_upload])
   status = models.CharField(choices=STATUS, max_length=255, default="Active")
   tags = models.CharField(max_length=255, null=True, blank=True)
   views = models.IntegerField(default=0)
@@ -136,6 +151,7 @@ class Post(models.Model):
     verbose_name_plural = "Post"
 
   def save(self, *args, **kwargs):
+    self.description = sanitize_html(self.description)
     if self.slug == "" or self.slug == None:
       self.slug = slugify(self.title) + "-" + shortuuid.uuid()[:4]
 
@@ -156,6 +172,11 @@ class Comment(models.Model):
 
   def __str__(self) -> str:
     return self.post.title
+
+  def save(self, *args, **kwargs):
+    self.comment = sanitize_plain_text(self.comment)
+    self.reply = sanitize_plain_text(self.reply)
+    super(Comment, self).save(*args, **kwargs)
   
   class Meta:
     ordering = ["-date"]

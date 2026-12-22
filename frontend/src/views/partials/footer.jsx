@@ -7,7 +7,7 @@ import {
   FaYoutube,
 } from "react-icons/fa";
 
-import axios from "axios";
+import apiInstance from "../../utils/axios";
 
 function Footer() {
   const [email, setEmail] = useState("");
@@ -17,7 +17,7 @@ function Footer() {
     e.preventDefault();
 
     try {
-      await axios.post("http://127.0.0.1:8000/api/v1/feedback/", {
+      await apiInstance.post("feedback/", {
         email,
         message,
       });
@@ -27,7 +27,7 @@ function Footer() {
       setMessage("");
 
     } catch (err) {
-      console.log(err);
+      console.error(err);
       alert("Error submitting feedback");
     }
   };

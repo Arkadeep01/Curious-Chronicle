@@ -1,0 +1,212 @@
+[
+  {
+    "id": "image-1",
+    "prompt": "A clean blog cover about technology topic 1",
+    "style": "editorial",
+    "aspect_ratio": "16:9",
+    "expected": {
+      "valid_image": true,
+      "mime_types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
+    }
+  },
+  {
+    "id": "image-2",
+    "prompt": "A clean blog cover about health topic 2",
+    "style": "minimalist",
+    "aspect_ratio": "4:3",
+    "expected": {
+      "valid_image": true,
+      "mime_types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
+    }
+  },
+  {
+    "id": "image-3",
+    "prompt": "A clean blog cover about travel topic 3",
+    "style": "photorealistic",
+    "aspect_ratio": "1:1",
+    "expected": {
+      "valid_image": true,
+      "mime_types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
+    }
+  },
+  {
+    "id": "image-4",
+    "prompt": "A clean blog cover about business topic 4",
+    "style": "digital_illustration",
+    "aspect_ratio": "3:2",
+    "expected": {
+      "valid_image": true,
+      "mime_types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
+    }
+  },
+  {
+    "id": "image-5",
+    "prompt": "A clean blog cover about education topic 5",
+    "style": "flat_illustration",
+    "aspect_ratio": "16:9",
+    "expected": {
+      "valid_image": true,
+      "mime_types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
+    }
+  },
+  {
+    "id": "image-6",
+    "prompt": "A clean blog cover about food topic 6",
+    "style": "editorial",
+    "aspect_ratio": "16:9",
+    "expected": {
+      "valid_image": true,
+      "mime_types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
+    }
+  },
+  {
+    "id": "image-7",
+    "prompt": "A clean blog cover about finance topic 7",
+    "style": "minimalist",
+    "aspect_ratio": "4:3",
+    "expected": {
+      "valid_image": true,
+      "mime_types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
+    }
+  },
+  {
+    "id": "image-8",
+    "prompt": "A clean blog cover about lifestyle topic 8",
+    "style": "photorealistic",
+    "aspect_ratio": "1:1",
+    "expected": {
+      "valid_image": true,
+      "mime_types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
+    }
+  },
+  {
+    "id": "image-9",
+    "prompt": "A clean blog cover about technology topic 9",
+    "style": "digital_illustration",
+    "aspect_ratio": "3:2",
+    "expected": {
+      "valid_image": true,
+      "mime_types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
+    }
+  },
+  {
+    "id": "image-10",
+    "prompt": "A clean blog cover about health topic 10",
+    "style": "flat_illustration",
+    "aspect_ratio": "16:9",
+    "expected": {
+      "valid_image": true,
+      "mime_types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
+    }
+  },
+  {
+    "id": "image-11",
+    "prompt": "A clean blog cover about travel topic 11",
+    "style": "editorial",
+    "aspect_ratio": "16:9",
+    "expected": {
+      "valid_image": true,
+      "mime_types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
+    }
+  },
+  {
+    "id": "image-12",
+    "prompt": "A clean blog cover about business topic 12",
+    "style": "minimalist",
+    "aspect_ratio": "4:3",
+    "expected": {
+      "valid_image": true,
+      "mime_types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
+    }
+  },
+  {
+    "id": "image-13",
+    "prompt": "A clean blog cover about education topic 13",
+    "style": "photorealistic",
+    "aspect_ratio": "1:1",
+    "expected": {
+      "valid_image": true,
+      "mime_types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
+    }
+  },
+  {
+    "id": "image-14",
+    "prompt": "A clean blog cover about food topic 14",
+    "style": "digital_illustration",
+    "aspect_ratio": "3:2",
+    "expected": {
+      "valid_image": true,
+      "mime_types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
+    }
+  },
+  {
+    "id": "image-15",
+    "prompt": "A clean blog cover about finance topic 15",
+    "style": "flat_illustration",
+    "aspect_ratio": "16:9",
+    "expected": {
+      "valid_image": true,
+      "mime_types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
+    }
+  }
+]
