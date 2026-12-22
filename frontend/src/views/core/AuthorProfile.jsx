@@ -5,6 +5,7 @@ import Header from "../partials/header";
 import Footer from "../partials/footer";
 import apiInstance from "../../utils/axios";
 import { getMediaUrl } from "../../utils/media";
+import { safeExternalUrl } from "../../utils/sanitize";
 import moment from "moment";
 
 import { Heart, MessageCircle, MapPin } from "lucide-react";
@@ -84,12 +85,13 @@ function AuthorProfile() {
           <div className="author-profile-top">
             {/* IMAGE */}
             <img
-              src={getMediaUrl(
-                author?.image,
-                "https://www.eclosio.ong/wp-content/uploads/2018/08/default.png"
-              )}
+              src={getMediaUrl(author?.image) || "/images/avatar.png"}
               alt=""
               className="author-profile-image"
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                e.currentTarget.src = "/images/avatar.png";
+              }}
             />
 
             {/* NAME */}
@@ -115,22 +117,22 @@ function AuthorProfile() {
 
             {/* SOCIALS */}
             <div className="author-profile-socials">
-              {author?.facebook && (
+              {safeExternalUrl(author?.facebook) && (
                 <a
-                  href={author.facebook}
+                  href={safeExternalUrl(author.facebook)}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="author-social-btn"
                 >
                   <i className="fab fa-facebook-f"></i>
                 </a>
               )}
 
-              {author?.twitter && (
+              {safeExternalUrl(author?.twitter) && (
                 <a
-                  href={author.twitter}
+                  href={safeExternalUrl(author.twitter)}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="author-social-btn"
                 >
                   <i className="fab fa-twitter"></i>

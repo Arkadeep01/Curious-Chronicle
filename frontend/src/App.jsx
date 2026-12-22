@@ -72,7 +72,7 @@ function App() {
         </svg>
       </div>
       <div className="cursor-ring"></div>
-      <BrowserRouter>
+      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <MainWrapper>
           <Routes>
             <Route path="/" element={<Index />} />

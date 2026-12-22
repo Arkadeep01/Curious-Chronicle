@@ -6,6 +6,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import moment from "moment";
 import apiInstance from "../../utils/axios";
 import { getMediaUrl } from "../../utils/media";
+import { sanitizeHtml } from "../../utils/sanitize";
 import Toast from "../../plugin/toast";
 import PostComments from "../dashboard/Comments";
 import { useAuthStore } from "../../store/auth";
@@ -155,9 +156,13 @@ function Detail() {
             <div className="detail-author-row">
               <div className="detail-author-left">
                 <img
-                  src={getMediaUrl(post.profile?.image, "/images/default.png")}
+                  src={getMediaUrl(post.profile?.image) || "/images/avatar.png"}
                   className="detail-author-image"
                   alt=""
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = "/images/avatar.png";
+                  }}
                 />
 
                 <div className="detail-author-content">
@@ -197,7 +202,7 @@ function Detail() {
             <div
               className="detail-content"
               dangerouslySetInnerHTML={{
-                __html: post.description,
+                __html: sanitizeHtml(post.description || ""),
               }}
             />
 

@@ -1,5 +1,6 @@
 from pathlib import Path
 from datetime import timedelta
+from django.core.exceptions import ImproperlyConfigured
 from environs import Env
 import dj_database_url
 import os 
@@ -9,15 +10,21 @@ env = Env()
 env.read_env()
 
 SECRET_KEY = env("SECRET_KEY")
-DEBUG = env.bool("DEBUG", default=True)
-ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["*"])
+DEBUG = env.bool("DEBUG", default=False)
+ALLOWED_HOSTS = env.list(
+    "ALLOWED_HOSTS", default=["localhost", "127.0.0.1", "[::1]"]
+)
+if not DEBUG and "*" in ALLOWED_HOSTS:
+    raise ImproperlyConfigured("ALLOWED_HOSTS must not contain '*' when DEBUG is False.")
+if not DEBUG and len(SECRET_KEY) < 32:
+    raise ImproperlyConfigured("SECRET_KEY must be at least 32 characters when DEBUG is False.")
+
 CSRF_TRUSTED_ORIGINS = env.list(
     "CSRF_TRUSTED_ORIGINS",
     default=[
         "http://localhost:5173",
         "http://127.0.0.1:5173",
-        "https://curious-chronicle.vercel.app",
-    ]
+    ],
 )
 
 CORS_ALLOWED_ORIGINS = env.list(
@@ -25,12 +32,52 @@ CORS_ALLOWED_ORIGINS = env.list(
     default=[
         "http://localhost:5173",
         "http://127.0.0.1:5173",
-        "https://curious-chronicle.vercel.app",
-    ]
+    ],
 )
+if "*" in CORS_ALLOWED_ORIGINS:
+    raise ImproperlyConfigured(
+        "CORS_ALLOWED_ORIGINS must list explicit origins when credentials are enabled."
+    )
+
+FRONTEND_URL = env(
+    "FRONTEND_URL", default="http://localhost:5173" if DEBUG else ""
+).rstrip("/")
+if not DEBUG and not FRONTEND_URL:
+    raise ImproperlyConfigured("FRONTEND_URL must be set when DEBUG is False.")
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 CORS_ALLOW_CREDENTIALS = True
+
+# Fail-closed transport/cookie defaults for production; local env keeps these off.
+SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=not DEBUG)
+SESSION_COOKIE_SECURE = env.bool("SESSION_COOKIE_SECURE", default=not DEBUG)
+CSRF_COOKIE_SECURE = env.bool("CSRF_COOKIE_SECURE", default=not DEBUG)
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=31536000 if not DEBUG else 0)
+SECURE_HSTS_INCLUDE_SUBDOMAINS = env.bool(
+    "SECURE_HSTS_INCLUDE_SUBDOMAINS", default=not DEBUG
+)
+SECURE_HSTS_PRELOAD = env.bool("SECURE_HSTS_PRELOAD", default=False)
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+X_FRAME_OPTIONS = "DENY"
+
+# Refresh token is kept in an HttpOnly cookie and never exposed to JS.
+AUTH_REFRESH_COOKIE_NAME = "cc_refresh_token"
+AUTH_REFRESH_COOKIE_PATH = "/api/v1/user/"
+AUTH_REFRESH_COOKIE_SAMESITE = env(
+    "REFRESH_COOKIE_SAMESITE", default="Lax" if DEBUG else "None"
+)
+if AUTH_REFRESH_COOKIE_SAMESITE not in {"Lax", "Strict", "None"}:
+    raise ImproperlyConfigured(
+        "REFRESH_COOKIE_SAMESITE must be one of Lax, Strict, or None."
+    )
+AUTH_REFRESH_COOKIE_SECURE = env.bool("REFRESH_COOKIE_SECURE", default=not DEBUG)
+if AUTH_REFRESH_COOKIE_SAMESITE == "None" and not AUTH_REFRESH_COOKIE_SECURE:
+    raise ImproperlyConfigured(
+        "REFRESH_COOKIE_SECURE must be True when REFRESH_COOKIE_SAMESITE is None."
+    )
 
 # Application definition
 INSTALLED_APPS = [
@@ -45,6 +92,7 @@ INSTALLED_APPS = [
 
     # Custom Apps
     "api",
+    "ai",
 
     # Third Party Apps
     "corsheaders",
@@ -59,6 +107,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "api.middleware.RequestBodySizeLimitMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -130,44 +179,145 @@ MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
 
 AUTH_USER_MODEL = "api.User"
 # Public backend URL used for absolute media links in API responses
-SITE_URL = env("SITE_URL", "http://127.0.0.1:8000").rstrip("/")
+SITE_URL = env(
+    "SITE_URL", default="http://127.0.0.1:8080" if DEBUG else ""
+).rstrip("/")
+if not SITE_URL:
+    raise ImproperlyConfigured("SITE_URL must be set when DEBUG is False.")
+
+AI_ENABLED = env.bool("AI_ENABLED", default=False)
+AI_TITLE_ENABLED = env.bool("AI_TITLE_ENABLED", default=True)
+AI_WRITING_ENABLED = env.bool("AI_WRITING_ENABLED", default=True)
+AI_IMAGE_ENABLED = env.bool("AI_IMAGE_ENABLED", default=True)
+AI_GLOBAL_DAILY_TEXT_LIMIT = env.int("AI_GLOBAL_DAILY_TEXT_LIMIT", default=0)
+AI_GLOBAL_DAILY_IMAGE_LIMIT = env.int("AI_GLOBAL_DAILY_IMAGE_LIMIT", default=0)
+AI_MAX_CONCURRENT_IMAGE_JOBS = env.int("AI_MAX_CONCURRENT_IMAGE_JOBS", default=5)
+AI_TEXT_PROVIDER = env.str("AI_TEXT_PROVIDER", default="")
+AI_TEXT_MODEL = env.str("AI_TEXT_MODEL", default="")
+AI_TEXT_API_KEY = env.str("AI_TEXT_API_KEY", default="")
+AI_TEXT_BASE_URL = env.str("AI_TEXT_BASE_URL", default="https://api.openai.com/v1")
+AI_IMAGE_PROVIDER = env.str("AI_IMAGE_PROVIDER", default="")
+AI_IMAGE_MODEL = env.str("AI_IMAGE_MODEL", default="")
+AI_IMAGE_API_KEY = env.str("AI_IMAGE_API_KEY", default="")
+AI_IMAGE_BASE_URL = env.str("AI_IMAGE_BASE_URL", default="https://api.openai.com/v1")
+AI_IMAGE_SIZE = env.str("AI_IMAGE_SIZE", default="")
+AI_REQUEST_TIMEOUT = env.float("AI_REQUEST_TIMEOUT", default=30.0)
+AI_MAX_RETRIES = env.int("AI_MAX_RETRIES", default=2)
+AI_MAX_INPUT_LENGTH = env.int("AI_MAX_INPUT_LENGTH", default=8000)
+AI_MAX_OUTPUT_TOKENS = env.int("AI_MAX_OUTPUT_TOKENS", default=512)
+AI_TITLE_MAX_TOPIC_LENGTH = env.int("AI_TITLE_MAX_TOPIC_LENGTH", default=300)
+AI_TITLE_MAX_EXISTING_TITLE_LENGTH = env.int(
+    "AI_TITLE_MAX_EXISTING_TITLE_LENGTH", default=200
+)
+AI_TITLE_MAX_CONTENT_LENGTH = env.int("AI_TITLE_MAX_CONTENT_LENGTH", default=6000)
+AI_TITLE_MAX_CATEGORY_LENGTH = env.int("AI_TITLE_MAX_CATEGORY_LENGTH", default=100)
+AI_TITLE_MAX_KEYWORDS = env.int("AI_TITLE_MAX_KEYWORDS", default=15)
+AI_TITLE_MAX_KEYWORDS_LENGTH = env.int("AI_TITLE_MAX_KEYWORDS_LENGTH", default=300)
+AI_TITLE_MAX_AUDIENCE_LENGTH = env.int("AI_TITLE_MAX_AUDIENCE_LENGTH", default=200)
+AI_TITLE_MAX_SUGGESTIONS = env.int("AI_TITLE_MAX_SUGGESTIONS", default=8)
+AI_TITLE_MAX_LENGTH = env.int("AI_TITLE_MAX_LENGTH", default=120)
+AI_TITLE_MAX_OUTPUT_TOKENS = env.int("AI_TITLE_MAX_OUTPUT_TOKENS", default=700)
+
+AI_WRITING_MAX_INSTRUCTION_LENGTH = env.int("AI_WRITING_MAX_INSTRUCTION_LENGTH", default=2000)
+AI_WRITING_MAX_SELECTED_TEXT_LENGTH = env.int("AI_WRITING_MAX_SELECTED_TEXT_LENGTH", default=4000)
+AI_WRITING_MAX_CONTEXT_LENGTH = env.int("AI_WRITING_MAX_CONTEXT_LENGTH", default=4000)
+AI_WRITING_MAX_OUTPUT_TOKENS = env.int("AI_WRITING_MAX_OUTPUT_TOKENS", default=900)
+AI_DAILY_TEXT_LIMIT = env.int("AI_DAILY_TEXT_LIMIT", default=20)
+AI_DAILY_IMAGE_LIMIT = env.int("AI_DAILY_IMAGE_LIMIT", default=5)
+AI_IMAGE_RETENTION_DAYS = env.int("AI_IMAGE_RETENTION_DAYS", default=7)
+AI_TEXT_INPUT_COST_PER_1K = env.str("AI_TEXT_INPUT_COST_PER_1K", default="")
+AI_TEXT_OUTPUT_COST_PER_1K = env.str("AI_TEXT_OUTPUT_COST_PER_1K", default="")
+AI_IMAGE_COST_PER_IMAGE = env.str("AI_IMAGE_COST_PER_IMAGE", default="")
+AI_THROTTLE_RATE = env.str("AI_THROTTLE_RATE", default="60/min")
+AI_TEXT_THROTTLE_RATE = env.str("AI_TEXT_THROTTLE_RATE", default="10/min")
+AI_IMAGE_THROTTLE_RATE = env.str("AI_IMAGE_THROTTLE_RATE", default="3/min")
+
+AI_IMAGE_ASYNC = env.bool("AI_IMAGE_ASYNC", default=True)
+AI_IMAGE_MAX_COUNT = env.int("AI_IMAGE_MAX_COUNT", default=4)
+AI_IMAGE_MAX_PROMPT_LENGTH = env.int("AI_IMAGE_MAX_PROMPT_LENGTH", default=1000)
+AI_IMAGE_DEFAULT_ASPECT_RATIO = env.str("AI_IMAGE_DEFAULT_ASPECT_RATIO", default="16:9")
+AI_IMAGE_DEFAULT_STYLE = env.str("AI_IMAGE_DEFAULT_STYLE", default="editorial")
+
+DATA_UPLOAD_MAX_MEMORY_SIZE = env.int(
+    "DATA_UPLOAD_MAX_MEMORY_SIZE", default=10 * 1024 * 1024
+)
+FILE_UPLOAD_MAX_MEMORY_SIZE = env.int(
+    "FILE_UPLOAD_MAX_MEMORY_SIZE", default=5 * 1024 * 1024
+)
+DATA_UPLOAD_MAX_NUMBER_FIELDS = env.int("DATA_UPLOAD_MAX_NUMBER_FIELDS", default=200)
+MAX_REQUEST_BODY_SIZE = env.int(
+    "MAX_REQUEST_BODY_SIZE", default=6 * 1024 * 1024
+)
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ),
+    "DEFAULT_PERMISSION_CLASSES": (
+        "rest_framework.permissions.IsAuthenticated",
+    ),
+    "DEFAULT_RENDERER_CLASSES": (
+        "rest_framework.renderers.JSONRenderer",
     ),
     "DEFAULT_PARSER_CLASSES": (
         "rest_framework.parsers.JSONParser",
         "rest_framework.parsers.MultiPartParser",
         "rest_framework.parsers.FormParser",
     ),
+    "DEFAULT_THROTTLE_CLASSES": (
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+        "rest_framework.throttling.ScopedRateThrottle",
+    ),
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": env("THROTTLE_ANON", default="120/min"),
+        "user": env("THROTTLE_USER", default="300/min"),
+        "login": env("THROTTLE_LOGIN", default="10/min"),
+        "register": env("THROTTLE_REGISTER", default="5/min"),
+        "token_refresh": env("THROTTLE_TOKEN_REFRESH", default="60/min"),
+        "password_reset": env("THROTTLE_PASSWORD_RESET", default="5/min"),
+        "password_change": env("THROTTLE_PASSWORD_CHANGE", default="10/min"),
+        "feedback": env("THROTTLE_FEEDBACK", default="10/min"),
+        "interactions": env("THROTTLE_INTERACTIONS", default="60/min"),
+        "ai": AI_THROTTLE_RATE,
+        "ai_text": AI_TEXT_THROTTLE_RATE,
+        "ai_image": AI_IMAGE_THROTTLE_RATE,
+    },
 }
+
+EMAIL_BACKEND = env(
+    "EMAIL_BACKEND",
+    default=(
+        "django.core.mail.backends.console.EmailBackend"
+        if DEBUG
+        else "django.core.mail.backends.smtp.EmailBackend"
+    ),
+)
+EMAIL_HOST = env("EMAIL_HOST", default="localhost")
+EMAIL_PORT = env.int("EMAIL_PORT", default=587)
+EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
+EMAIL_TIMEOUT = env.int("EMAIL_TIMEOUT", default=10)
+DEFAULT_FROM_EMAIL = env(
+    "DEFAULT_FROM_EMAIL",
+    default=EMAIL_HOST_USER or "no-reply@curiouschronicle.local",
+)
+FROM_EMAIL = env("FROM_EMAIL", default=DEFAULT_FROM_EMAIL)
 
 ANYMAIL = {
-    "MAILERSEND_API_TOKEN": "mlsn.",
+    "MAILERSEND_API_TOKEN": env("MAILERSEND_API_TOKEN", default=""),
 }
 
-
-# EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-
-# EMAIL_HOST = env("EMAIL_HOST", "smtp.gmail.com")
-# EMAIL_PORT = env.int("EMAIL_PORT", 587)
-# EMAIL_USE_TLS = True
-
-# EMAIL_HOST_USER = env("EMAIL_HOST_USER")
-# EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD")
-
-# DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
-# SERVER_EMAIL = EMAIL_HOST_USER
-# FROM_EMAIL = EMAIL_HOST_USER
-
-
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=5),
-    'REFRESH_TOKEN_LIFETIME': timedelta(days=50),
+    # Access token is short-lived in memory; refresh cookie restores it on reload.
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
+    # Re-login required after 2 hours of inactivity; active use/refresh extends session.
+    'REFRESH_TOKEN_LIFETIME': timedelta(hours=2),
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
     'UPDATE_LAST_LOGIN': False,
+    'CHECK_REVOKE_TOKEN': True,
 
     'ALGORITHM': 'HS256',
 
@@ -262,7 +412,7 @@ JAZZMIN_SETTINGS = {
         });
     """,
 
-    "show_ui_builder": True,
+    "show_ui_builder": False,
 
     "changeform_format": "vertical_tabs",
     "changeform_format_overrides": {

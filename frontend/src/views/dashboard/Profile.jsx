@@ -18,6 +18,7 @@ import {
 
 import apiInstance from "../../utils/axios";
 import { getMediaUrl } from "../../utils/media";
+import { safeExternalUrl } from "../../utils/sanitize";
 import Toast from "../../plugin/toast";
 import { useAuthStore } from "../../store/auth";
 
@@ -167,13 +168,15 @@ function Profile() {
                         <img
                           src={
                             imagePreview ||
-                            getMediaUrl(
-                              profileData.image,
-                              "https://www.eclosio.ong/wp-content/uploads/2018/08/default.png"
-                            )
+                            getMediaUrl(profileData.image) ||
+                            "/images/avatar.png"
                           }
                           alt="avatar"
                           className="profile-avatar-image"
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = "/images/avatar.png";
+                          }}
                         />
                       </div>
 
@@ -271,13 +274,9 @@ function Profile() {
                     <h5 className="profile-social-title">Social Links</h5>
 
                     <div className="profile-social-buttons">
-                      {profileData.facebook ? (
+                      {safeExternalUrl(profileData.facebook) ? (
                         <a
-                          href={
-                            profileData.facebook.startsWith("http")
-                              ? profileData.facebook
-                              : `https://${profileData.facebook}`
-                          }
+                          href={safeExternalUrl(profileData.facebook)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="profile-social-btn"
@@ -290,13 +289,9 @@ function Profile() {
                         </span>
                       )}
 
-                      {profileData.twitter ? (
+                      {safeExternalUrl(profileData.twitter) ? (
                         <a
-                          href={
-                            profileData.twitter.startsWith("http")
-                              ? profileData.twitter
-                              : `https://${profileData.twitter}`
-                          }
+                          href={safeExternalUrl(profileData.twitter)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="profile-social-btn"
