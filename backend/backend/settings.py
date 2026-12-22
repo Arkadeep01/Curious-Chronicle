@@ -137,11 +137,24 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "backend.wsgi.application"
 
-DATABASES = {
-    "default": dj_database_url.parse(
-        env("DATABASE_URL")
-    )
-}
+_DATABASE_URL = env("DATABASE_URL")
+_DATABASE_AUTH_TOKEN = env.str("DATABASE_AUTH_TOKEN", default="")
+
+if _DATABASE_URL.startswith(("libsql://", "libsql:")):
+    _db_options = {}
+    if _DATABASE_AUTH_TOKEN:
+        _db_options["auth_token"] = _DATABASE_AUTH_TOKEN
+    DATABASES = {
+        "default": {
+            "ENGINE": "libsql_turso",
+            "NAME": _DATABASE_URL,
+            "OPTIONS": _db_options,
+        }
+    }
+else:
+    DATABASES = {
+        "default": dj_database_url.parse(_DATABASE_URL)
+    }
 
 AUTH_PASSWORD_VALIDATORS = [
     {
