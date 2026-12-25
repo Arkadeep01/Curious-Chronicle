@@ -38,7 +38,7 @@ function Preview() {
         {/* FEATURED IMAGE */}
         <div className="mb-5">
           <img
-            src={imagePreview || "/images/default.png"}
+            src={imagePreview || ""}
             alt="Preview"
             className="img-fluid rounded-4 shadow"
             style={{ width: "100%", height: "450px", objectFit: "cover" }}

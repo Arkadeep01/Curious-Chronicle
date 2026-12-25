@@ -93,7 +93,7 @@ function Category() {
                     <img
                       className="card-img-top"
                       style={{ height: "180px", objectFit: "cover" }}
-                      src={getMediaUrl(p.image, "/images/default.png")}
+                      src={getMediaUrl(p.image)}
                       alt={p.title}
                     />
 

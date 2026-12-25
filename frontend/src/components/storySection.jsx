@@ -76,7 +76,7 @@ function StorySection({
                 <div className="col-lg-6">
                   <div className="image-glass-wrapper">
                     <img
-                      src={getMediaUrl(heroPost.image, "/images/default.png")}
+                      src={getMediaUrl(heroPost.image)}
                       alt={heroPost.title}
                       className="trending-hero-image"
                     />
@@ -143,7 +143,7 @@ function StorySection({
             >
               <div className="image-glass-wrapper">
                 <img
-                  src={getMediaUrl(post.image, "/images/default.png")}
+                  src={getMediaUrl(post.image)}
                   alt={post.title}
                   className="trending-small-image"
                 />
@@ -199,7 +199,7 @@ function StorySection({
               >
                 <div className="image-glass-wrapper">
                   <img
-                    src={getMediaUrl(post.image, "/images/default.png")}
+                    src={getMediaUrl(post.image)}
                     alt={post.title}
                     className="story-grid-image"
                   />

@@ -151,7 +151,7 @@ function Posts() {
                     className="post-card-image-wrapper"
                   >
                     <img
-                      src={getMediaUrl(p.image, "/images/default.png")}
+                      src={getMediaUrl(p.image)}
                       alt={p.title}
                       className="post-card-image"
                     />

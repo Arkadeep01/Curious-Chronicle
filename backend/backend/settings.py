@@ -88,10 +88,13 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
-    "django.contrib.staticfiles",
 
     # Custom Apps
+    # "api" must precede staticfiles so its runserver command (port 8010
+    # override) wins over staticfiles' runserver during command discovery.
     "api",
+
+    "django.contrib.staticfiles",
     "ai",
 
     # Third Party Apps
@@ -193,7 +196,7 @@ MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
 AUTH_USER_MODEL = "api.User"
 # Public backend URL used for absolute media links in API responses
 SITE_URL = env(
-    "SITE_URL", default="http://127.0.0.1:8080" if DEBUG else ""
+    "SITE_URL", default="http://127.0.0.1:8010" if DEBUG else ""
 ).rstrip("/")
 if not SITE_URL:
     raise ImproperlyConfigured("SITE_URL must be set when DEBUG is False.")

@@ -85,13 +85,9 @@ function AuthorProfile() {
           <div className="author-profile-top">
             {/* IMAGE */}
             <img
-              src={getMediaUrl(author?.image) || "/images/avatar.png"}
+              src={getMediaUrl(author?.image)}
               alt=""
               className="author-profile-image"
-              onError={(e) => {
-                e.currentTarget.onerror = null;
-                e.currentTarget.src = "/images/avatar.png";
-              }}
             />
 
             {/* NAME */}

@@ -1,6 +1,6 @@
 /**
  * Resolve API media paths to full URLs on the backend host.
- * Falls back when the API returns relative paths like /media/image/...
+ * Database-driven media is always served by the backend (MEDIA_URL/SITE_URL).
  */
 const resolveApiBase = () => {
   const envBase = import.meta.env.VITE_API_URL;
@@ -13,9 +13,8 @@ const resolveApiBase = () => {
   return "";
 };
 
-export function getMediaUrl(url, fallback = "") {
-  if (!url) return fallback;
-  if (typeof url !== "string") return fallback;
+export function getMediaUrl(url) {
+  if (!url || typeof url !== "string") return "";
 
   const apiBase = resolveApiBase();
 
@@ -31,7 +30,7 @@ export function getMediaUrl(url, fallback = "") {
         return `${apiBase}${parsed.pathname}`;
       }
     } catch {
-      return fallback;
+      return "";
     }
     return url;
   }

@@ -166,17 +166,9 @@ function Profile() {
                     <div className="profile-avatar-wrapper">
                       <div className="profile-avatar-ring">
                         <img
-                          src={
-                            imagePreview ||
-                            getMediaUrl(profileData.image) ||
-                            "/images/avatar.png"
-                          }
+                          src={imagePreview || getMediaUrl(profileData.image)}
                           alt="avatar"
                           className="profile-avatar-image"
-                          onError={(e) => {
-                            e.currentTarget.onerror = null;
-                            e.currentTarget.src = "/images/avatar.png";
-                          }}
                         />
                       </div>
 

@@ -156,13 +156,9 @@ function Detail() {
             <div className="detail-author-row">
               <div className="detail-author-left">
                 <img
-                  src={getMediaUrl(post.profile?.image) || "/images/avatar.png"}
+                  src={getMediaUrl(post.profile?.image)}
                   className="detail-author-image"
                   alt=""
-                  onError={(e) => {
-                    e.currentTarget.onerror = null;
-                    e.currentTarget.src = "/images/avatar.png";
-                  }}
                 />
 
                 <div className="detail-author-content">
@@ -193,7 +189,7 @@ function Detail() {
 
             {/* FEATURE IMAGE */}
             <img
-              src={getMediaUrl(post.image, "/images/default.png")}
+              src={getMediaUrl(post.image)}
               className="detail-feature-image"
               alt={post.title}
             />

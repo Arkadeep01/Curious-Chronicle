@@ -89,7 +89,7 @@ flowchart TD
     USE_AXIOS --> AUTH_UTIL
     USER_DATA --> COOKIES
 
-    AXIOS --> API_BASE["http://127.0.0.1:8000/api/v1/"]
+    AXIOS --> API_BASE["http://127.0.0.1:8010/api/v1/"]
     USE_AXIOS --> API_BASE
 ```
 

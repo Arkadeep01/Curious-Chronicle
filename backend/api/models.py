@@ -47,7 +47,7 @@ class User(AbstractUser):
 # ----------------------------
 class Profile(models.Model):
   user = models.OneToOneField(User, on_delete=models.CASCADE)
-  image = models.ImageField(upload_to="image", default="default/default-user.jpg", null=True, blank=True, validators=[validate_image_upload])
+  image = models.ImageField(upload_to="image", default="default/default-user.png", null=True, blank=True, validators=[validate_image_upload])
   full_name = models.CharField(max_length=255, null=True, blank=True)
   bio = models.TextField(null=True, blank=True)
   about = models.TextField(null=True, blank=True)

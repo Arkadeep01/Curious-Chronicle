@@ -15,7 +15,6 @@ import random
 from pathlib import Path
 
 from django.conf import settings
-from django.core.files import File
 from django.db import transaction
 from django.utils import timezone
 from django.utils.text import slugify
@@ -87,10 +86,14 @@ def _ensure_users(password):
 
         profile, _ = Profile.objects.get_or_create(user=user)
         profile_data = item["profile"]
-        profile.full_name = item["full_name"]
-        profile.bio = profile_data.get("bio")
-        profile.country = profile_data.get("country")
-        profile.author = profile_data.get("author", True)
+        if not profile.full_name:
+            profile.full_name = item["full_name"]
+        if not profile.bio:
+            profile.bio = profile_data.get("bio")
+        if not profile.country:
+            profile.country = profile_data.get("country")
+        if profile.author is False and profile_data.get("author", True):
+            profile.author = True
         if _assign_profile_avatar(profile, item["email"]):
             profile_images_assigned += 1
         profile.save()
@@ -108,29 +111,62 @@ def _spread_post_dates(posts_created):
         post.save(update_fields=["date"])
 
 
+# Original seed media lives under MEDIA_ROOT/image/seed/. The seeder only
+# references files that already exist there; it never downloads, generates,
+# or overwrites existing valid media files. Missing files are reported.
+DEFAULT_PROFILE_IMAGE = Profile._meta.get_field("image").default
+
+
+def _media_file_exists(relative_name):
+    if not relative_name:
+        return False
+    return (Path(settings.MEDIA_ROOT) / relative_name).exists()
+
+
 def _assign_profile_avatar(profile, user_email):
+    """Use an existing custom avatar when present; otherwise ensure the backend default.
+
+    Never overwrite a genuine custom uploaded profile image and never point at a
+    missing seed avatar file.
+    """
+    current = (profile.image.name or "").strip()
+    if current and current != DEFAULT_PROFILE_IMAGE and _media_file_exists(current):
+        return False
+
     username = user_email.split("@")[0].replace(".", "_")
-    avatar_path = Path(settings.MEDIA_ROOT) / "seed" / "avatar" / f"{username}.jpg"
-    if not avatar_path.exists():
-        avatar_path = Path(settings.MEDIA_ROOT) / "seed" / "avatar" / "avatar.png"
-        if not avatar_path.exists():
-            return False
+    for ext in ("jpg", "jpeg", "png", "webp", "avif"):
+        avatar_rel = f"image/seed/avatar/{username}.{ext}"
+        if _media_file_exists(avatar_rel):
+            profile.image.name = avatar_rel
+            return True
 
-    with avatar_path.open("rb") as image_file:
-        profile.image.save(f"seed/avatar/{avatar_path.name}", File(image_file), save=False)
-    return True
+    if current != DEFAULT_PROFILE_IMAGE:
+        profile.image.name = DEFAULT_PROFILE_IMAGE
+        return True
+    return False
 
 
-def _assign_post_image(post, image_file_name):
+def _assign_post_image(post, image_file_name, stdout=None):
     if not image_file_name:
         return False
 
-    image_path = Path(settings.MEDIA_ROOT) / "seed" / "post" / image_file_name
+    image_rel = f"image/seed/post/{image_file_name}"
+    image_path = Path(settings.MEDIA_ROOT) / image_rel
     if not image_path.exists():
+        _write(
+            stdout,
+            f"  WARNING: seed image missing for post '{post.title}': {image_rel}",
+        )
         return False
 
-    with image_path.open("rb") as image_file:
-        post.image.save(f"seed/post/{image_file_name}", File(image_file), save=False)
+    current = (post.image.name or "").strip()
+    if current == image_rel and _media_file_exists(current):
+        return False
+    if current and _media_file_exists(current):
+        # Do not overwrite a valid existing image reference.
+        return False
+
+    post.image.name = image_rel
     return True
 
 
@@ -169,21 +205,27 @@ def _create_posts(users, categories, stdout=None):
 
         if created:
             created_posts.append(post)
+            if _assign_post_image(post, image_name, stdout=stdout):
+                post_images_assigned += 1
+            post.save()
         else:
-            post.profile = profile
-            post.category = category
-            post.description = entry["description"]
-            post.tags = entry["tags"]
-            post.status = "Active"
-            post.views = entry.get("views", 0)
+            # Preserve existing content/identity/metrics; only fill missing safe fields.
+            changed_fields = []
+            if not post.profile_id:
+                post.profile = profile
+                changed_fields.append("profile")
+            if not post.category_id:
+                post.category = category
+                changed_fields.append("category")
             if not post.slug:
                 post.slug = slugify(entry["title"])
-            updated_posts += 1
-
-        if _assign_post_image(post, image_name):
-            post_images_assigned += 1
-
-        post.save()
+                changed_fields.append("slug")
+            if _assign_post_image(post, image_name, stdout=stdout):
+                post_images_assigned += 1
+                changed_fields.append("image")
+            if changed_fields:
+                post.save(update_fields=changed_fields)
+                updated_posts += 1
 
     _spread_post_dates(created_posts)
     return created_posts, updated_posts, skipped, post_images_assigned

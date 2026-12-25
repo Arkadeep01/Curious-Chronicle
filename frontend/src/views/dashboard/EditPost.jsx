@@ -201,7 +201,7 @@ function EditPost() {
           <form onSubmit={handleUpdatePost}>
             {/* Preview */}
             <img
-              src={imagePreview || getMediaUrl(post.image, "/images/default.png")}
+              src={imagePreview || getMediaUrl(post.image)}
               className="mb-3 w-100 rounded"
               style={{ height: 300, objectFit: "cover" }}
               alt="preview"

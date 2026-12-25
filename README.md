@@ -92,7 +92,7 @@ A sleek, high-performance blogging platform built for speed, clarity, and modern
    ```
 
 4. **Access the Application**
-   - Backend API: http://localhost:8000
+   - Backend API: http://localhost:8010
    - Frontend: http://localhost:5173 (or as configured by Vite)
 
 ### Configuration
