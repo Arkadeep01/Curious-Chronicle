@@ -34,6 +34,7 @@ humanize==4.15.0
 idna==3.11
 inflection==0.5.1
 invoke==3.0.3
+libsql==0.1.11
 marshmallow==4.3.0
 nh3==0.3.8
 odfpy==1.4.1
