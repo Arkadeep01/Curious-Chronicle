@@ -272,17 +272,33 @@ describe("BlogEditor", () => {
     clickElement(container.querySelector('[aria-label="Bold"]'));
     expect(document.execCommand).toHaveBeenCalledWith("bold", false, null);
 
-    const promptSpy = vi.spyOn(window, "prompt").mockReturnValue("javascript:alert(1)");
     clickElement(container.querySelector('[aria-label="Insert link"]'));
-    expect(promptSpy).toHaveBeenCalledWith("Enter URL");
+    let linkInput = container.querySelector('.editor-link-modal input[type="url"]');
+    expect(linkInput).not.toBeNull();
+
+    // Unsafe URL should be rejected (no createLink call).
+    act(() => {
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+      setter.call(linkInput, "javascript:alert(1)");
+      linkInput.dispatchEvent(new Event("input", { bubbles: true }));
+      linkInput.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    const applyBtn = () => Array.from(container.querySelectorAll("button")).find((b) => b.textContent === "Apply link");
+    clickElement(applyBtn());
     expect(document.execCommand).not.toHaveBeenCalledWith(
       "createLink",
       false,
       expect.anything()
     );
 
-    promptSpy.mockReturnValue("example.com/post");
-    clickElement(container.querySelector('[aria-label="Insert link"]'));
+    // Valid URL should be normalized and applied.
+    act(() => {
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+      setter.call(linkInput, "example.com/post");
+      linkInput.dispatchEvent(new Event("input", { bubbles: true }));
+      linkInput.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    clickElement(applyBtn());
     expect(document.execCommand).toHaveBeenCalledWith(
       "createLink",
       false,
@@ -376,6 +392,20 @@ describe("BlogEditor", () => {
 
     expect(onAIAssist).toHaveBeenCalledTimes(1);
     expect(onAIAssist.mock.calls[0][0].selectedText).toBe("Hello");
+  });
+
+  it("renders without initialization errors (syncActiveFormats TDZ regression)", () => {
+    const ref = createRef();
+    const { container } = mount(
+      <BlogEditor
+        ref={ref}
+        editorId="regression-editor"
+        value="<p>Hello <strong>world</strong></p>"
+      />
+    );
+    expect(container.querySelector('[data-editor-id="regression-editor"]')).not.toBeNull();
+    expect(container.querySelector('.editor-toolbar')).not.toBeNull();
+    expect(ref.current.getPlainText()).toBe("Hello world");
   });
 
   it("emits sanitized content and word counts for user input and external value updates", () => {

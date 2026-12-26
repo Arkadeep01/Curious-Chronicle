@@ -129,7 +129,7 @@ describe("AddPost", () => {
     expect(container.querySelector(".cover-preview").getAttribute("src")).toBe(
       "data:image/png;base64,abc"
     );
-    expect(container.textContent).toContain("Draft Saved");
+    expect(container.textContent).toContain("Draft saved");
     expect(container.textContent).toContain("2 words");
     expect(
       Array.from(container.querySelectorAll(".status-tab")).find(

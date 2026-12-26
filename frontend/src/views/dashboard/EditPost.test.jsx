@@ -55,7 +55,7 @@ function mountEditPost() {
 }
 
 function updateEditor(container, html) {
-  const editor = container.querySelector(".edit-post-html-editor");
+  const editor = container.querySelector(".story-editor");
   act(() => {
     editor.innerHTML = html;
     editor.dispatchEvent(new Event("input", { bubbles: true }));
@@ -110,13 +110,16 @@ describe("EditPost", () => {
     expect(container.querySelector('[name="title"]').value).toBe("Loaded title");
     expect(container.querySelector('[name="category"]').value).toBe("2");
     expect(container.querySelector('[name="tags"]').value).toBe("science");
-    expect(container.querySelector('[name="status"]').value).toBe("Draft");
+    const activeStatusTab = Array.from(container.querySelectorAll(".status-tab")).find(
+      (tab) => tab.textContent.trim() === "Draft"
+    );
+    expect(activeStatusTab.className).toContain("active");
     expect(container.querySelector(".editor-toolbar")).not.toBeNull();
-    expect(container.querySelector(".edit-post-html-editor").innerHTML).toBe(
+    expect(container.querySelector(".story-editor").innerHTML).toBe(
       "<p>Loaded <strong>body</strong></p>"
     );
-    expect(container.querySelector(".edit-post-html-editor script")).toBeNull();
-    expect(container.querySelector('img[alt="preview"]').getAttribute("src")).toMatch(
+    expect(container.querySelector(".story-editor script")).toBeNull();
+    expect(container.querySelector('img[alt="Cover preview"]').getAttribute("src")).toMatch(
       /\/media\/old-cover\.png$/
     );
   });
@@ -132,7 +135,10 @@ describe("EditPost", () => {
       "change"
     );
     changeValue(container.querySelector('[name="tags"]'), "science, updated");
-    changeValue(container.querySelector('[name="status"]'), "Active", "change");
+    const activeTab = Array.from(container.querySelectorAll(".status-tab")).find(
+      (tab) => tab.textContent.trim() === "Active"
+    );
+    act(() => { activeTab.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
     updateEditor(
       container,
       '<div>Updated <em>body</em><script>alert("xss")</script></div>'
@@ -148,7 +154,7 @@ describe("EditPost", () => {
       fileInput.dispatchEvent(new Event("change", { bubbles: true }));
     });
     await waitFor(() => {
-      expect(container.querySelector('img[alt="preview"]').getAttribute("src")).toMatch(
+      expect(container.querySelector('img[alt="Cover preview"]').getAttribute("src")).toMatch(
         /^data:image\/png/
       );
     });

@@ -351,6 +351,7 @@ function AITitleGenerator({
                 review, copy, or apply.
               </p>
             </div>
+            {!embedded ? (
             <button
               type="button"
               className="ai-btn ai-btn-ghost ai-panel-close"
@@ -359,6 +360,7 @@ function AITitleGenerator({
             >
               Close
             </button>
+            ) : null}
           </div>
 
           <div

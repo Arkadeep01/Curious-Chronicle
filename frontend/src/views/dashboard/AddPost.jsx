@@ -12,9 +12,6 @@ import Footer from "../partials/footer";
 import apiInstance from "../../utils/axios";
 import { sanitizeContent } from "../../utils/sanitizeContent";
 import BlogEditor from "../../components/editor/BlogEditor";
-import AITitleGenerator from "../../components/ai/AITitleGenerator";
-import AIWritingAssistant from "../../components/ai/AIWritingAssistant";
-import AIImageGenerator from "../../components/ai/AIImageGenerator";
 import AIAssistantPanel from "../../components/ai/AIAssistantPanel";
 import useUserData from "../../plugin/useUserData";
 import Toast from "../../plugin/toast";
@@ -30,7 +27,6 @@ function AddPost() {
   const location = useLocation();
   const [post, setCreatePost] = useState({
     image: null,
-    ai_image_id: null,
     title: "",
     slug: "",
     content: "",
@@ -47,7 +43,6 @@ function AddPost() {
   const [wordCount, setWordCount] = useState(0);
   const [aiWritingAction, setAiWritingAction] = useState("phrase");
   const [aiWritingSelection, setAiWritingSelection] = useState(null);
-  const [aiImageOpen, setAiImageOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [assistantTab, setAssistantTab] = useState('title');
 
@@ -180,12 +175,6 @@ function AddPost() {
     setAssistantOpen(true);
   };
 
-  const handleUseAIImage = (img) => {
-    if (!img?.url) return;
-    setImagePreview(img.url);
-    setCreatePost((prev) => ({ ...prev, image: null, ai_image_id: img.id }));
-  };
-
   const handleFileChange = (e) => {
     const file = e.target.files[0];
 
@@ -193,8 +182,7 @@ function AddPost() {
     setCreatePost((prev) => ({
       ...prev,
       image: file,
-      ai_image_id: null,
-    }));
+      }));
 
     const reader = new FileReader();
     reader.onloadend = () => {
@@ -215,7 +203,7 @@ function AddPost() {
     if (
       !post.title ||
       !editorPlainText.trim() ||
-      (!post.image && !post.ai_image_id) ||
+      !post.image ||
       !post.category
     ) {
       Toast("error", "Please fill all required fields");
@@ -228,8 +216,6 @@ function AddPost() {
       formData.append("title", post.title);
       if (post.image instanceof File) {
         formData.append("image", post.image);
-      } else if (post.ai_image_id) {
-        formData.append("ai_image_id", post.ai_image_id);
       }
       formData.append("description", editorContent);
       formData.append("tags", post.tags);
@@ -299,35 +285,20 @@ function AddPost() {
           {/* NAVBAR */}
           <div className="write-navbar">
             <div className="write-left">
-              <div className="write-status">
-                {isDraftSaved ? "Draft Saved" : "Draft Not Saved"} ·{" "}
-                {(() => {
+              <div className="write-page-heading">
+                <h1 className="write-page-title">Create post</h1>
+                <p className="write-status">
+                  {isDraftSaved ? "Draft saved" : "Unsaved draft"} · {(() => {
                   const now = new Date(currentTime);
-
-                  const diffInMinutes = Math.floor(
-                    (now - lastSavedTime) / 1000 / 60,
-                  );
-
+                  const diffInMinutes = Math.floor((now - lastSavedTime) / 1000 / 60);
                   const diffInHours = Math.floor(diffInMinutes / 60);
-
-                  if (diffInMinutes < 1) {
-                    return "just now";
-                  }
-
-                  if (diffInMinutes === 1) {
-                    return "1 min ago";
-                  }
-
-                  if (diffInMinutes < 60) {
-                    return `${diffInMinutes} mins ago`;
-                  }
-
-                  if (diffInHours === 1) {
-                    return "1 hour ago";
-                  }
-
+                  if (diffInMinutes < 1) return "just now";
+                  if (diffInMinutes === 1) return "1 min ago";
+                  if (diffInMinutes < 60) return `${diffInMinutes} mins ago`;
+                  if (diffInHours === 1) return "1 hour ago";
                   return `${diffInHours} hours ago`;
                 })()}
+                </p>
               </div>
             </div>
 
@@ -386,56 +357,49 @@ function AddPost() {
                     ariaLabel="Story content"
                     beforeEditor={
                       <>
-                        <label className="cover-upload">
-                          {imagePreview ? (
-                            <img
-                              src={imagePreview}
-                              alt=""
-                              className="cover-preview"
+                        <div className="editor-cover-block">
+                          <label className="cover-upload">
+                            {imagePreview ? (
+                              <img
+                                src={imagePreview}
+                                alt="Cover preview"
+                                className="cover-preview"
+                              />
+                            ) : (
+                              <>
+                                <div className="cover-icon">
+                                  <Image />
+                                </div>
+                                <h4>Add a cover image</h4>
+                                <p>Drag & drop or click to upload (1600x840 recommended)</p>
+                              </>
+                            )}
+                            <input
+                              type="file"
+                              hidden
+                              onChange={handleFileChange}
                             />
-                          ) : (
-                            <>
-                              <div className="cover-icon">
-                                {" "}
-                                <Image />{" "}
-                              </div>
-                              <h4>Add a cover image</h4>
-                              <p>
-                                Drag & drop or click to upload · 1600×840
-                                recommended
-                              </p>
-                            </>
-                          )}
-                          <input
-                            type="file"
-                            hidden
-                            onChange={handleFileChange}
-                          />
-                        </label>
+                          </label>
+                        </div>
 
                         {/* TITLE */}
-                        <textarea
-                          rows="1"
-                          type="text"
-                          name="title"
-                          className="story-title"
-                          placeholder="An untitled story..."
-                          value={post.title}
-                          onChange={handleCreatePostChange}
-                        />
-
-                        <AITitleGenerator
-                          existingTitle={post.title}
-                          getContent={() =>
-                            editorRef.current?.getPlainText() ?? ""
-                          }
-                          category={selectedCategory?.title || ""}
-                          keywords={post.tags}
-                          onUseTitle={handleUseAITitle}
-                        />
-                        <div style={{marginTop:12, display:'flex', gap:8, flexWrap:'wrap'}}>
-                          <button type="button" className="ai-btn ai-btn-secondary" onClick={() => { setAssistantTab('title'); setAssistantOpen(true); }}>Open AI Assistant</button>
-                          <button type="button" className="ai-btn ai-btn-secondary" onClick={() => setAiImageOpen((v)=>!v)}>Generate cover image with AI</button>
+                        <div className="editor-title-row">
+                          <textarea
+                            rows="1"
+                            type="text"
+                            name="title"
+                            className="story-title"
+                            placeholder="An untitled story..."
+                            value={post.title}
+                            onChange={handleCreatePostChange}
+                          />
+                          <button
+                            type="button"
+                            className="ai-btn ai-btn-secondary editor-inline-ai-btn"
+                            onClick={() => { setAssistantTab("title"); setAssistantOpen(true); }}
+                          >
+                            Generate title with AI
+                          </button>
                         </div>
 
                         {/* META */}
@@ -448,7 +412,7 @@ function AddPost() {
                             min read{" "}
                           </span>
                           <span style={{ color: "#c084fc" }}>
-                            <PenTool /> {wordCount} words
+                            <PenTool /> {wordCount} {wordCount === 1 ? "word" : "words"}
                           </span>
                         </div>
                       </>
@@ -456,16 +420,7 @@ function AddPost() {
                   />
                 </form>
 
-                {aiImageOpen ? (
-                  <AIImageGenerator
-                    title={post.title}
-                    category={selectedCategory?.title || ""}
-                    getContent={() => editorRef.current?.getPlainText?.() || ""}
-                    isOpen={aiImageOpen}
-                    onClose={() => setAiImageOpen(false)}
-                    onUseImage={handleUseAIImage}
-                  />
-                ) : null}
+                {/* AI image generation is available in the unified assistant drawer */}
                 <AIAssistantPanel
                   open={assistantOpen}
                   onClose={() => { setAssistantOpen(false); }}
@@ -479,7 +434,6 @@ function AddPost() {
                   editorRef={editorRef}
                   writingSelection={aiWritingSelection}
                   writingAction={aiWritingAction}
-                  onUseImage={handleUseAIImage}
                 />
               </div>
 

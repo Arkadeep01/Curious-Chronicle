@@ -13,10 +13,19 @@ function buildSelectionMenuState(snapshot) {
     left: 0,
     width: 0,
   };
+  const viewportW = typeof window !== "undefined" ? window.innerWidth : 1200;
+  const viewportH = typeof window !== "undefined" ? window.innerHeight : 800;
+  const approxHalfWidth = 260;
+  const desiredTop = rect.top > 96 ? rect.top - 52 : rect.bottom + 10;
+  const top = Math.min(Math.max(8, desiredTop), Math.max(8, viewportH - 56));
+  const left = Math.min(
+    Math.max(approxHalfWidth, rect.left + rect.width / 2),
+    Math.max(approxHalfWidth, viewportW - approxHalfWidth)
+  );
   return {
     text: snapshot.text,
-    top: Math.max(8, rect.top - 48),
-    left: rect.left + rect.width / 2,
+    top,
+    left,
   };
 }
 
@@ -132,9 +141,22 @@ export default function useEditorSelection(
       }
     };
 
+    const handleViewportChange = () => {
+      const editor = getEditor();
+      if (!editor) return;
+      const snapshot = captureSelectionSnapshot(editor, editorId) || savedSelectionRef.current;
+      if (snapshot && isSelectionSnapshotValid(snapshot, editor, editorId)) {
+        updateMenu(snapshot);
+      }
+    };
+
     document.addEventListener("selectionchange", handleSelectionChange);
+    window.addEventListener("resize", handleViewportChange);
+    document.addEventListener("scroll", handleViewportChange, true);
     return () => {
       document.removeEventListener("selectionchange", handleSelectionChange);
+      window.removeEventListener("resize", handleViewportChange);
+      document.removeEventListener("scroll", handleViewportChange, true);
     };
   }, [editorId, getEditor, updateMenu]);
 

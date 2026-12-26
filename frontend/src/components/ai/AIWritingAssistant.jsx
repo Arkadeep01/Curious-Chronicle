@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AILoadingState from "./AILoadingState";
 import AIErrorState from "./AIErrorState";
 import { TITLE_LANGUAGE_OPTIONS, TITLE_TONE_OPTIONS } from "./titleOptions";
@@ -40,6 +40,19 @@ export default function AIWritingAssistant({
   const [originalText, setOriginalText] = useState("");
   const [previewText, setPreviewText] = useState("");
   const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    if (!isOpen) return;
+    /* eslint-disable react-hooks/set-state-in-effect */
+    if (initialAction) {
+      setAction(initialAction);
+    }
+    if (initialSelection) {
+      setSelectionSnapshot(initialSelection);
+      setOriginalText(initialSelection.text || "");
+    }
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [isOpen, initialAction, initialSelection]);
 
 
 

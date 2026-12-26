@@ -5,6 +5,7 @@ import {
   useId,
   useImperativeHandle,
   useRef,
+  useState,
 } from "react";
 import EditorToolbar from "./EditorToolbar";
 import EditorSelectionMenu from "./EditorSelectionMenu";
@@ -63,6 +64,8 @@ const BlogEditor = forwardRef(function BlogEditor(
   const lastEmittedContentRef = useRef(undefined);
   const undoStackRef = useRef([]);
   const canEdit = !readOnly && !disabled;
+  const [linkModal, setLinkModal] = useState({ open: false, url: "", text: "", selection: null });
+  const [activeFormats, setActiveFormats] = useState({ bold: false, italic: false, underline: false, h1: false, h2: false, p: false, ul: false, ol: false });
 
   const {
     selectionMenu,
@@ -313,6 +316,47 @@ const BlogEditor = forwardRef(function BlogEditor(
     };
   }, [getSelectionState, resolvedEditorId]);
 
+
+  const syncActiveFormats = useCallback(() => {
+    const editor = editorElementRef.current;
+    if (!editor || typeof document === "undefined") return;
+    const selection = window.getSelection?.();
+    const node = selection?.anchorNode;
+    const inside = node ? editor.contains(node.nodeType === 1 ? node : node.parentNode) : false;
+    if (!inside) {
+      setActiveFormats((prev) => (prev.bold || prev.italic || prev.underline || prev.h1 || prev.h2 || prev.ul || prev.ol ? { bold:false, italic:false, underline:false, h1:false, h2:false, p:false, ul:false, ol:false } : prev));
+      return;
+    }
+    let block = "p";
+    try {
+      const val = String(document.queryCommandValue("formatBlock") || "").toLowerCase();
+      if (val.includes("h1")) block = "h1";
+      else if (val.includes("h2")) block = "h2";
+      else block = "p";
+    } catch {
+      block = "p";
+    }
+    const anchorNode = node?.nodeType === 1 ? node : node?.parentElement;
+    const link = !!anchorNode?.closest?.("a");
+    const next = {
+      bold: !!document.queryCommandState?.("bold"),
+      italic: !!document.queryCommandState?.("italic"),
+      underline: !!document.queryCommandState?.("underline"),
+      ul: !!document.queryCommandState?.("insertUnorderedList"),
+      ol: !!document.queryCommandState?.("insertOrderedList"),
+      h1: block === "h1",
+      h2: block === "h2",
+      p: block === "p",
+      link,
+    };
+    setActiveFormats((prev) => JSON.stringify(prev) === JSON.stringify(next) ? prev : next);
+  }, []);
+
+  useEffect(() => {
+    document.addEventListener("selectionchange", syncActiveFormats);
+    return () => document.removeEventListener("selectionchange", syncActiveFormats);
+  }, [syncActiveFormats]);
+
   const handleFormat = useCallback(
     (command, commandValue = null) => {
       const editor = editorElementRef.current;
@@ -331,9 +375,10 @@ const BlogEditor = forwardRef(function BlogEditor(
       undoStackRef.current = [];
       refreshSelection();
       emitContentChange(editor);
+      syncActiveFormats();
       return true;
     },
-    [canEdit, emitContentChange, getRelevantSelection, refreshSelection]
+    [canEdit, emitContentChange, getRelevantSelection, refreshSelection, syncActiveFormats]
   );
 
   const handleLink = useCallback(() => {
@@ -344,31 +389,72 @@ const BlogEditor = forwardRef(function BlogEditor(
     const snapshot = live || (state.status === "valid" ? state.selection : null);
     if (!snapshot) return false;
 
-    let input = null;
+    let existingHref = "";
     try {
-      input =
-        typeof window !== "undefined" && typeof window.prompt === "function"
-          ? window.prompt("Enter URL")
-          : null;
+      const node = snapshot.range?.commonAncestorContainer;
+      const el = node?.nodeType === 1 ? node : node?.parentElement;
+      const anchor = el?.closest?.("a");
+      if (anchor && editor.contains(anchor)) existingHref = anchor.getAttribute("href") || "";
     } catch {
-      return false;
+      existingHref = "";
     }
-    if (input === null || input === undefined) return false;
 
-    const url = safeExternalUrl(input);
+    saveEditorSelection(snapshot);
+    setLinkModal({
+      open: true,
+      url: existingHref,
+      text: snapshot.text || "",
+      selection: snapshot,
+    });
+    return true;
+  }, [canEdit, getRelevantSelection, saveEditorSelection]);
+
+  const closeLinkModal = useCallback(() => {
+    setLinkModal({ open: false, url: "", text: "", selection: null });
+    focusEditor(editorElementRef.current);
+  }, []);
+
+  const applyLinkFromModal = useCallback(() => {
+    const editor = editorElementRef.current;
+    if (!editor || !canEdit) return false;
+    const url = safeExternalUrl(linkModal.url);
     if (!url) return false;
 
+    const snapshot = linkModal.selection;
     focusEditor(editor);
-    applyRangeToSelection(snapshot.range.cloneRange());
+    if (snapshot?.range) {
+      applyRangeToSelection(snapshot.range.cloneRange());
+    } else {
+      restoreEditorSelection();
+    }
 
     const executed = executeEditorCommand(editor, "createLink", url);
     if (!executed) return false;
-
     undoStackRef.current = [];
     refreshSelection();
     emitContentChange(editor);
+    setLinkModal({ open: false, url: "", text: "", selection: null });
     return true;
-  }, [canEdit, emitContentChange, getRelevantSelection, refreshSelection]);
+  }, [canEdit, emitContentChange, linkModal.selection, linkModal.url, refreshSelection, restoreEditorSelection]);
+
+  const removeLinkFromModal = useCallback(() => {
+    const editor = editorElementRef.current;
+    if (!editor || !canEdit) return false;
+    const snapshot = linkModal.selection;
+    focusEditor(editor);
+    if (snapshot?.range) {
+      applyRangeToSelection(snapshot.range.cloneRange());
+    } else {
+      restoreEditorSelection();
+    }
+    const executed = executeEditorCommand(editor, "unlink");
+    if (!executed) return false;
+    undoStackRef.current = [];
+    refreshSelection();
+    emitContentChange(editor);
+    setLinkModal({ open: false, url: "", text: "", selection: null });
+    return true;
+  }, [canEdit, emitContentChange, linkModal.selection, refreshSelection, restoreEditorSelection]);
 
   const handleToolbarAIAssist = useCallback(() => {
     if (!onAIAssist) return;
@@ -401,6 +487,7 @@ const BlogEditor = forwardRef(function BlogEditor(
     [createAIContext, getSelectionSnapshot, onAIAssist]
   );
 
+
   const handleInput = useCallback(
     (event) => {
       const editor = editorElementRef.current || event.currentTarget;
@@ -408,8 +495,9 @@ const BlogEditor = forwardRef(function BlogEditor(
       undoStackRef.current = [];
       refreshSelection();
       emitContentChange(editor);
+      syncActiveFormats();
     },
-    [emitContentChange, refreshSelection]
+    [emitContentChange, refreshSelection, syncActiveFormats]
   );
 
   const resolveRangeForPasteOrDrop = useCallback(
@@ -587,6 +675,7 @@ const BlogEditor = forwardRef(function BlogEditor(
           onLink={handleLink}
           onAIAssist={onAIAssist ? handleToolbarAIAssist : undefined}
           disabled={!canEdit}
+          activeFormats={activeFormats}
         />
       ) : null}
 
@@ -619,6 +708,35 @@ const BlogEditor = forwardRef(function BlogEditor(
           onOpen={handleSelectionAIAssist}
           onAction={handleSelectionAction}
         />
+      ) : null}
+
+      {linkModal.open ? (
+        <div className="editor-link-modal-backdrop" role="presentation" onMouseDown={(e)=>{ if(e.target===e.currentTarget) closeLinkModal(); }}>
+          <div className="editor-link-modal" role="dialog" aria-modal="true" aria-label="Insert link">
+            <h3 className="editor-link-modal-title">Insert link</h3>
+            {linkModal.text ? <p className="editor-link-modal-hint">Selected text: <strong>{linkModal.text}</strong></p> : null}
+            <label className="editor-link-modal-label">
+              URL
+              <input
+                type="url"
+                className="setting-input"
+                placeholder="https://example.com"
+                value={linkModal.url}
+                onChange={(e)=>setLinkModal((prev)=>({ ...prev, url: e.target.value }))}
+                onKeyDown={(e)=>{ if(e.key==='Enter'){ e.preventDefault(); applyLinkFromModal(); } if(e.key==='Escape'){ e.preventDefault(); closeLinkModal(); } }}
+                autoFocus
+              />
+            </label>
+            <p className="editor-link-modal-help">Use a safe http(s) link.</p>
+            <div className="editor-link-modal-actions">
+              <button type="button" className="ai-btn ai-btn-secondary" onMouseDown={(e)=>e.preventDefault()} onClick={removeLinkFromModal}>Remove link</button>
+              <div style={{display:'flex', gap:8}}>
+                <button type="button" className="ai-btn ai-btn-secondary" onMouseDown={(e)=>e.preventDefault()} onClick={closeLinkModal}>Cancel</button>
+                <button type="button" className="publish-btn" style={{height:38}} onMouseDown={(e)=>e.preventDefault()} onClick={applyLinkFromModal}>Apply link</button>
+              </div>
+            </div>
+          </div>
+        </div>
       ) : null}
     </div>
   );

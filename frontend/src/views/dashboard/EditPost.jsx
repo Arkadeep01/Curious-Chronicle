@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { CalendarDays, Clock12, Image, PenTool } from "lucide-react";
 import Header from "../partials/header";
 import Footer from "../partials/footer";
 import { useNavigate, useParams } from "react-router-dom";
@@ -7,9 +8,6 @@ import apiInstance from "../../utils/axios";
 import { getMediaUrl } from "../../utils/media";
 import { sanitizeContent } from "../../utils/sanitizeContent";
 import BlogEditor from "../../components/editor/BlogEditor";
-import AITitleGenerator from "../../components/ai/AITitleGenerator";
-import AIWritingAssistant from "../../components/ai/AIWritingAssistant";
-import AIImageGenerator from "../../components/ai/AIImageGenerator";
 import AIAssistantPanel from "../../components/ai/AIAssistantPanel";
 import Toast from "../../plugin/toast";
 import Swal from "sweetalert2";
@@ -18,7 +16,6 @@ import { useAuthStore } from "../../store/auth";
 function EditPost() {
   const [post, setEditPost] = useState({
     image: null,
-    ai_image_id: null,
     title: "",
     description: "",
     category: "",
@@ -29,11 +26,12 @@ function EditPost() {
   const [imagePreview, setImagePreview] = useState("");
   const [categoryList, setCategoryList] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const [wordCount, setWordCount] = useState(0);
   const [aiWritingAction, setAiWritingAction] = useState("phrase");
   const [aiWritingSelection, setAiWritingSelection] = useState(null);
-  const [aiImageOpen, setAiImageOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
-  const [assistantTab, setAssistantTab] = useState('title');
+  const [assistantTab, setAssistantTab] = useState("title");
 
   const navigate = useNavigate();
   const { id } = useParams();
@@ -59,12 +57,15 @@ function EditPost() {
         ]);
 
         if (!ignore) {
+          const description = sanitizeContent(postRes.data?.description || "");
           setEditPost({
             ...postRes.data,
-            description: sanitizeContent(postRes.data?.description || ""),
+            description,
             category: postRes.data?.category?.id || "",
           });
           setCategoryList(catRes.data);
+          const plain = description.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+          setWordCount(plain ? plain.split(/\s+/).length : 0);
         }
       } catch (err) {
         console.error(err);
@@ -73,6 +74,8 @@ function EditPost() {
         } else {
           Toast("error", "Failed to load data");
         }
+      } finally {
+        if (!ignore) setIsInitialLoading(false);
       }
     };
 
@@ -82,6 +85,7 @@ function EditPost() {
       ignore = true;
     };
   }, [isLoggedIn, id, navigate]);
+
 
   const handleChange = (e) => {
     setEditPost((prev) => ({
@@ -105,17 +109,11 @@ function EditPost() {
   };
 
   const handleAIAssist = (context) => {
-    const action = context?.action || 'phrase';
+    const action = context?.action || "phrase";
     setAiWritingAction(action);
     setAiWritingSelection(context?.selection || null);
-    setAssistantTab('writing');
+    setAssistantTab("writing");
     setAssistantOpen(true);
-  };
-
-  const handleUseAIImage = (img) => {
-    if (!img?.url) return;
-    setImagePreview(img.url);
-    setEditPost((prev) => ({ ...prev, image: null, ai_image_id: img.id }));
   };
 
   const handleFileChange = (e) => {
@@ -125,8 +123,7 @@ function EditPost() {
     setEditPost((prev) => ({
       ...prev,
       image: file,
-      ai_image_id: null,
-    }));
+      }));
 
     const reader = new FileReader();
     reader.onloadend = () => setImagePreview(reader.result);
@@ -157,8 +154,6 @@ function EditPost() {
 
       if (post.image instanceof File) {
         formData.append("image", post.image);
-      } else if (post.ai_image_id) {
-        formData.append("ai_image_id", post.ai_image_id);
       }
 
       await apiInstance.patch(`author/dashboard/post-detail/${id}/`, formData, {
@@ -191,142 +186,139 @@ function EditPost() {
     <>
       <Header />
 
-      <section className="py-5">
-        <div className="container">
-          <div className="bg-primary text-white p-4 rounded mb-4">
-            <h2>Update Chronicle Post</h2>
-            <p>Edit your article details</p>
-          </div>
+      <div className="write-page">
+        <section className="write-shell">
+          <div className="write-navbar">
+            <div className="write-left">
+              <div className="write-page-heading">
+                <h1 className="write-page-title">Edit post</h1>
+                <p className="write-status">
+                  {isInitialLoading ? "Loading post..." : "Update your article details and publish when ready."}
+                </p>
+              </div>
+            </div>
 
-          <form onSubmit={handleUpdatePost}>
-            {/* Preview */}
-            <img
-              src={imagePreview || getMediaUrl(post.image)}
-              className="mb-3 w-100 rounded"
-              style={{ height: 300, objectFit: "cover" }}
-              alt="preview"
-            />
-
-            {/* Image */}
-            <input
-              type="file"
-              className="form-control mb-3"
-              onChange={handleFileChange}
-            />
-
-            {/* Title */}
-            <input
-              name="title"
-              value={post.title || ""}
-              onChange={handleChange}
-              className="form-control mb-3"
-              placeholder="Title"
-            />
-
-            <AITitleGenerator
-              existingTitle={post.title || ""}
-              getContent={() => editorRef.current?.getPlainText() ?? ""}
-              category={categoryTitle}
-              keywords={post.tags || ""}
-              onUseTitle={handleUseAITitle}
-            />
-
-            <div style={{ marginTop: 12, marginBottom: 12, display:'flex', gap:8, flexWrap:'wrap' }}>
-              <button type="button" className="ai-btn ai-btn-secondary" onClick={() => { setAssistantTab('title'); setAssistantOpen(true); }}>Open AI Assistant</button>
-              <button type="button" className="ai-btn ai-btn-secondary" onClick={() => setAiImageOpen((v) => !v)}>
-                Generate cover image with AI
+            <div className="write-actions">
+              <button type="button" className="draft-btn" onClick={() => navigate("/posts/")}>
+                Back to posts
+              </button>
+              <button type="submit" form="edit-post-form" className="publish-btn" disabled={isLoading || isInitialLoading}>
+                {isLoading ? "Updating..." : "Update post"}
               </button>
             </div>
-            {aiImageOpen ? (
-              <AIImageGenerator
-                title={post.title || ""}
-                category={categoryTitle}
-                getContent={() => editorRef.current?.getPlainText?.() || ""}
-                isOpen={aiImageOpen}
-                onClose={() => setAiImageOpen(false)}
-                onUseImage={handleUseAIImage}
-              />
-            ) : null}
-            <AIAssistantPanel
-              open={assistantOpen}
-              onClose={() => { setAssistantOpen(false); }}
-              tab={assistantTab}
-              onTabChange={setAssistantTab}
-              title={post.title || ''}
-              category={categoryTitle}
-              keywords={post.tags || ''}
-              getContent={() => editorRef.current?.getPlainText?.() || ''}
-              onUseTitle={handleUseAITitle}
-              editorRef={editorRef}
-              writingSelection={aiWritingSelection}
-              writingAction={aiWritingAction}
-              onUseImage={handleUseAIImage}
-            />
+          </div>
 
-            {/* Category */}
-            <select
-              name="category"
-              value={post.category || ""}
-              onChange={handleChange}
-              className="form-select mb-3"
-            >
-              <option value="">Select Category</option>
-              {categoryList.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.title}
-                </option>
-              ))}
-            </select>
-
-            {/* Description */}
-            <div className="edit-post-editor-wrapper">
-              <label className="edit-post-label" htmlFor={editorDomId}>
-                Post Description
-              </label>
-
-              <BlogEditor
-                ref={editorRef}
-                editorId={editorDomId}
-                value={post.description}
-                onChange={handleEditorChange}
-                onAIAssist={handleAIAssist}
-                editorClassName="edit-post-html-editor"
-                placeholder="Write your post content..."
-                ariaLabel="Post description"
-              />
-
+          {isInitialLoading ? (
+            <div className="editor-loading-skeleton" aria-label="Loading editor">
+              <div className="editor-skeleton-main">
+                <div className="skeleton-block skeleton-cover" />
+                <div className="skeleton-block skeleton-title" />
+                <div className="skeleton-block skeleton-toolbar" />
+                <div className="skeleton-block skeleton-line" />
+                <div className="skeleton-block skeleton-line" />
+                <div className="skeleton-block skeleton-line short" />
+              </div>
+              <div className="editor-skeleton-side">
+                <div className="skeleton-block skeleton-panel" />
+              </div>
             </div>
+          ) : (
+            <div className="write-container">
+              <div className="write-grid">
+                <div className="contentEditable">
+                  <form id="edit-post-form" onSubmit={handleUpdatePost}>
+                    <BlogEditor
+                      ref={editorRef}
+                      editorId={editorDomId}
+                      value={post.description}
+                      onChange={handleEditorChange}
+                      onWordCountChange={setWordCount}
+                      onAIAssist={handleAIAssist}
+                      editorClassName="story-editor"
+                      placeholder="Tell your story..."
+                      ariaLabel="Post description"
+                      beforeEditor={
+                        <>
+                          <div className="editor-cover-block">
+                            <label className="cover-upload">
+                              {imagePreview || post.image ? (
+                                <img src={imagePreview || getMediaUrl(post.image)} alt="Cover preview" className="cover-preview" />
+                              ) : (
+                                <>
+                                  <div className="cover-icon"><Image /></div>
+                                  <h4>Add a cover image</h4>
+                                  <p>Drag & drop or click to upload (1600x840 recommended)</p>
+                                </>
+                              )}
+                              <input type="file" hidden onChange={handleFileChange} />
+                            </label>
+                          </div>
 
-            {/* Tags */}
-            <input
-              name="tags"
-              className="form-control mb-3"
-              value={post.tags || ""}
-              onChange={handleChange}
-            />
+                          <div className="editor-title-row">
+                            <textarea rows="1" name="title" className="story-title" placeholder="An untitled story..." value={post.title || ""} onChange={handleChange} />
+                            <button type="button" className="ai-btn ai-btn-secondary editor-inline-ai-btn" onClick={() => { setAssistantTab("title"); setAssistantOpen(true); }}>
+                              Generate title with AI
+                            </button>
+                          </div>
 
-            {/* Status */}
-            <select
-              name="status"
-              value={post.status || "Active"}
-              onChange={handleChange}
-              className="form-select mb-3"
-            >
-              <option value="Active">Active</option>
-              <option value="Draft">Draft</option>
-              <option value="Disabled">Disabled</option>
-            </select>
+                          <div className="story-meta">
+                            <span style={{ color: "#818cf8" }}><CalendarDays /> {new Date().toDateString()}</span>
+                            <span style={{ color: "#a78bfa" }}><Clock12 /> {Math.max(1, Math.ceil(wordCount / 200))} min read</span>
+                            <span style={{ color: "#c084fc" }}><PenTool /> {wordCount} {wordCount === 1 ? "word" : "words"}</span>
+                          </div>
+                        </>
+                      }
+                    />
+                  </form>
 
-            {/* Submit */}
-            <button
-              className={`btn w-100 ${isLoading ? "btn-secondary" : "btn-warning"}`}
-              disabled={isLoading}
-            >
-              {isLoading ? "Updating..." : "Update Post"}
-            </button>
-          </form>
-        </div>
-      </section>
+                  <AIAssistantPanel
+                    open={assistantOpen}
+                    onClose={() => { setAssistantOpen(false); }}
+                    tab={assistantTab}
+                    onTabChange={setAssistantTab}
+                    title={post.title || ""}
+                    category={categoryTitle}
+                    keywords={post.tags || ""}
+                    getContent={() => editorRef.current?.getPlainText?.() || ""}
+                    onUseTitle={handleUseAITitle}
+                    editorRef={editorRef}
+                    writingSelection={aiWritingSelection}
+                    writingAction={aiWritingAction}
+                    postId={id}
+                  />
+                </div>
+
+                <div className="write-sidebar">
+                  <div className="sidebar-card">
+                    <h4>Post settings</h4>
+                    <div className="status-tabs">
+                      <button type="button" className={`status-tab ${post.status === "Draft" ? "active" : ""}`} onClick={() => setEditPost((prev) => ({ ...prev, status: "Draft" }))}>Draft</button>
+                      <button type="button" className={`status-tab ${post.status === "Disabled" ? "active" : ""}`} onClick={() => setEditPost((prev) => ({ ...prev, status: "Disabled" }))}>Disabled</button>
+                      <button type="button" className={`status-tab ${post.status === "Active" ? "active" : ""}`} onClick={() => setEditPost((prev) => ({ ...prev, status: "Active" }))}>Active</button>
+                    </div>
+                    <div className="setting-block">
+                      <label className="setting-label">Category</label>
+                      <div className="input-shell">
+                        <select name="category" value={post.category || ""} onChange={handleChange} className="setting-input">
+                          <option value="">Select category</option>
+                          {categoryList.map((c) => (<option key={c.id} value={c.id}>{c.title}</option>))}
+                        </select>
+                      </div>
+                    </div>
+                    <div className="setting-block">
+                      <label className="setting-label">Tags</label>
+                      <div className="input-shell">
+                        <input type="text" name="tags" className="setting-input" placeholder="health, medicine, fitness" value={post.tags || ""} onChange={handleChange} />
+                      </div>
+                      <p className="field-note">Separate tags with commas.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
 
       <Footer />
     </>

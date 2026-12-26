@@ -158,14 +158,14 @@ export const setUser = async () => {
     }
 };
 
-export const getRefreshToken = async () => {
+export async function getRefreshToken() {
     const response = await authClient.post(
         "user/token/refresh/",
         {},
         { withCredentials: true }
     );
     return response.data;
-};
+}
 
 export const isAccessTokenExpired = (accessToken) => {
     try {
