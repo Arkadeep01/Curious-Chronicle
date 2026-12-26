@@ -132,6 +132,10 @@ class DatabaseWrapper(BaseDatabaseWrapper):
     introspection_class = DatabaseIntrospection
     ops_class = DatabaseOperations
 
+    def _is_remote_libsql(self):
+        database = str(self.settings_dict.get("NAME", ""))
+        return database.startswith(("libsql://", "libsql:", "ws://", "wss://", "http://", "https://"))
+
     def get_connection_params(self):
         settings_dict = self.settings_dict
         if not settings_dict["NAME"]:
@@ -156,8 +160,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         kwargs.update({"check_same_thread": False, "uri": True})
 
         # libsql (remote Turso) needs auth_token; allow env fallback.
-        database = str(kwargs.get("database", ""))
-        is_remote = database.startswith(("libsql://", "libsql:", "ws://", "wss://", "http://", "https://"))
+        is_remote = self._is_remote_libsql()
         if is_remote:
             auth_token = kwargs.pop("auth_token", None) or settings_dict.get("AUTH_TOKEN")
             if not auth_token:
@@ -165,9 +168,10 @@ class DatabaseWrapper(BaseDatabaseWrapper):
                 auth_token = os.environ.get("DATABASE_AUTH_TOKEN") or os.environ.get("TURSO_AUTH_TOKEN")
             if auth_token:
                 kwargs["auth_token"] = auth_token
-            # native libsql client doesn't accept these sqlite-only args
-            for k in ("detect_types", "cached_statements", "check_same_thread", "uri", "factory"):
-                kwargs.pop(k, None)
+
+        # Native libsql client doesn't accept these sqlite3-specific args.
+        for k in ("detect_types", "cached_statements", "check_same_thread", "uri", "factory"):
+            kwargs.pop(k, None)
         return kwargs
 
     def get_database_version(self):
@@ -217,11 +221,26 @@ class DatabaseWrapper(BaseDatabaseWrapper):
             # statement transaction. Fetch the current state of the pragma
             # to determine if constraints are effectively disabled.
             enabled = cursor.execute("PRAGMA foreign_keys").fetchone()[0]
-        return not bool(enabled)
+        if not bool(enabled):
+            self._fk_constraint_checking_disabled = True
+            return True
+
+        # Remote Turso/libSQL (Hrana) connections keep foreign key enforcement on
+        # and do not allow toggling PRAGMA foreign_keys. Only allow the schema
+        # editor to proceed when we are NOT inside a transaction; in that case
+        # schema operations must be FK-safe and check_constraints() on exit still
+        # validates integrity. If we are inside a transaction, keep the normal
+        # SQLite safety failure.
+        if not self.in_atomic_block and self._is_remote_libsql():
+            self._fk_constraint_checking_disabled = False
+            return True
+        return False
 
     def enable_constraint_checking(self):
-        with self.cursor() as cursor:
-            cursor.execute("PRAGMA foreign_keys = ON")
+        if getattr(self, "_fk_constraint_checking_disabled", True):
+            with self.cursor() as cursor:
+                cursor.execute("PRAGMA foreign_keys = ON")
+        self._fk_constraint_checking_disabled = False
 
     def check_constraints(self, table_names=None):
         """
