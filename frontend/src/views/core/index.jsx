@@ -24,17 +24,27 @@ function Index() {
       try {
         setLoading(true);
 
-        const [allPosts, catRes] = await Promise.all([
+        const [postsResult, categoryResult] = await Promise.allSettled([
           fetchAllPages(apiInstance, "post/lists/"),
           apiInstance.get("post/category/list/"),
         ]);
 
-        if (!ignore) {
-          setPosts(allPosts);
-          setCategory(catRes.data || []);
+        if (ignore) return;
+
+        if (postsResult.status === "fulfilled") {
+          setPosts(Array.isArray(postsResult.value) ? postsResult.value : []);
+        } else {
+          console.error("Failed to load posts:", postsResult.reason);
+          setPosts([]);
         }
-      } catch (err) {
-        console.error(err);
+
+        if (categoryResult.status === "fulfilled") {
+          const categoryData = categoryResult.value?.data;
+          setCategory(Array.isArray(categoryData) ? categoryData : []);
+        } else {
+          console.error("Failed to load categories:", categoryResult.reason);
+          setCategory([]);
+        }
       } finally {
         if (!ignore) setLoading(false);
       }

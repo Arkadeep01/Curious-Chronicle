@@ -1,5 +1,7 @@
 from pathlib import Path
 from datetime import timedelta
+from urllib.parse import urlparse
+
 from django.core.exceptions import ImproperlyConfigured
 from environs import Env
 import dj_database_url
@@ -14,6 +16,22 @@ DEBUG = env.bool("DEBUG", default=False)
 ALLOWED_HOSTS = env.list(
     "ALLOWED_HOSTS", default=["localhost", "127.0.0.1", "[::1]"]
 )
+
+# Render injects the service hostname; include it so deploys do not fail with
+# DisallowedHost when ALLOWED_HOSTS is incomplete/misconfigured.
+RENDER_EXTERNAL_HOSTNAME = env("RENDER_EXTERNAL_HOSTNAME", default="").strip()
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+
+RENDER_EXTERNAL_URL = env("RENDER_EXTERNAL_URL", default="").strip()
+if RENDER_EXTERNAL_URL:
+    render_url_host = urlparse(RENDER_EXTERNAL_URL).hostname
+    if render_url_host:
+        ALLOWED_HOSTS.append(render_url_host)
+
+# De-duplicate while preserving order.
+ALLOWED_HOSTS = list(dict.fromkeys([host.strip() for host in ALLOWED_HOSTS if host and host.strip()]))
+
 if not DEBUG and "*" in ALLOWED_HOSTS:
     raise ImproperlyConfigured("ALLOWED_HOSTS must not contain '*' when DEBUG is False.")
 if not DEBUG and len(SECRET_KEY) < 32:
@@ -44,6 +62,24 @@ FRONTEND_URL = env(
 ).rstrip("/")
 if not DEBUG and not FRONTEND_URL:
     raise ImproperlyConfigured("FRONTEND_URL must be set when DEBUG is False.")
+
+# Ensure the configured frontend is allowed for credentialed browser requests.
+if FRONTEND_URL:
+    if FRONTEND_URL not in CORS_ALLOWED_ORIGINS:
+        CORS_ALLOWED_ORIGINS.append(FRONTEND_URL)
+    if FRONTEND_URL not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(FRONTEND_URL)
+
+if RENDER_EXTERNAL_URL:
+    render_origin = RENDER_EXTERNAL_URL.rstrip("/")
+    if render_origin.startswith(("http://", "https://")):
+        if render_origin not in CSRF_TRUSTED_ORIGINS:
+            CSRF_TRUSTED_ORIGINS.append(render_origin)
+
+if RENDER_EXTERNAL_HOSTNAME:
+    render_origin = f"https://{RENDER_EXTERNAL_HOSTNAME}"
+    if render_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(render_origin)
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 CORS_ALLOW_CREDENTIALS = True

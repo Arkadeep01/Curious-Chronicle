@@ -45,7 +45,8 @@ class AIEndpointPermissionTests(APITestCase):
         self.assertFalse(response.data["enabled"])
         self.assertEqual(response.data["generation_types"], [])
         self.assertFalse(response.data["providers"]["text"]["available"])
-        self.assertFalse(response.data["providers"]["image"]["available"])
+        self.assertNotIn("image", response.data["providers"])
+        self.assertFalse(response.data["features"]["image"])
 
     @override_settings(**AI_ENABLED_SETTINGS)
     def test_capabilities_reports_mock_providers(self):
@@ -53,10 +54,13 @@ class AIEndpointPermissionTests(APITestCase):
         response = self.client.get("/api/ai/capabilities/")
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.data["enabled"])
-        self.assertEqual(response.data["generation_types"], ["text", "image"])
+        self.assertEqual(response.data["generation_types"], ["text"])
         self.assertTrue(response.data["providers"]["text"]["available"])
-        self.assertTrue(response.data["providers"]["image"]["available"])
         self.assertEqual(response.data["providers"]["text"]["provider"], "mock")
+        self.assertNotIn("image", response.data["providers"])
+        self.assertFalse(response.data["features"]["image"])
+        self.assertTrue(response.data["features"]["title"])
+        self.assertTrue(response.data["features"]["writing"])
 
     @override_settings(
         AI_ENABLED=True,
