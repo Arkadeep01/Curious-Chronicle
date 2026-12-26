@@ -59,6 +59,15 @@ body {
 /**************************/
 /********* CURSOR *********/
 /**************************/
+@media (hover: hover) and (pointer: fine) {
+  html.custom-cursor-active,
+  html.custom-cursor-active body,
+  html.custom-cursor-active body *,
+  html.custom-cursor-active body *::before,
+  html.custom-cursor-active body *::after {
+    cursor: none !important;
+  }
+}
 :root {
   --header-height: 72px;
 }
