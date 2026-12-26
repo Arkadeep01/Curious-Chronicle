@@ -7,6 +7,7 @@ import Swal from "sweetalert2";
 const LEGACY_ACCESS_TOKEN_COOKIE = "access_token";
 const LEGACY_REFRESH_TOKEN_COOKIE = "refresh_token";
 const LEGACY_STORE_KEY = "auth-storage";
+const SESSION_HINT_KEY = "cc_has_session";
 
 const Toast = Swal.mixin({
     toast: true,
@@ -16,10 +17,11 @@ const Toast = Swal.mixin({
     timerProgressBar: true,
 });
 
-const isNetworkError = (error) => !error?.response && (!!error?.request || error?.code === "ERR_NETWORK" || error?.message === "Network Error");
+export const isNetworkError = (error) =>
+    !error?.response && (!!error?.request || error?.code === "ERR_NETWORK" || error?.message === "Network Error");
 
 let lastNetworkToastAt = 0;
-const notifyNetworkError = () => {
+export const notifyNetworkError = () => {
     const now = Date.now();
     if (now - lastNetworkToastAt < 10000) return;
     lastNetworkToastAt = now;
@@ -27,6 +29,23 @@ const notifyNetworkError = () => {
         icon: "warning",
         title: "Cannot reach server. Check that the backend is running.",
     });
+};
+
+export const hasSessionHint = () => {
+    if (typeof localStorage === "undefined") return false;
+    return localStorage.getItem(SESSION_HINT_KEY) === "1";
+};
+
+export const markSessionHint = () => {
+    if (typeof localStorage !== "undefined") {
+        localStorage.setItem(SESSION_HINT_KEY, "1");
+    }
+};
+
+export const clearSessionHint = () => {
+    if (typeof localStorage !== "undefined") {
+        localStorage.removeItem(SESSION_HINT_KEY);
+    }
 };
 
 /** Remove tokens left by older builds in JS-readable cookies/localStorage. */
@@ -42,9 +61,12 @@ export const clearLegacyAuthStorage = () => {
 
 clearLegacyAuthStorage();
 
-export const clearAuthSession = () => {
+export const clearAuthSession = ({ keepSessionHint = false } = {}) => {
     useAuthStore.getState().logout();
     clearLegacyAuthStorage();
+    if (!keepSessionHint) {
+        clearSessionHint();
+    }
 };
 
 export const setAuthUser = (access_token) => {
@@ -52,8 +74,14 @@ export const setAuthUser = (access_token) => {
         clearAuthSession();
         return;
     }
-    const user = jwt_decode(access_token) ?? null;
-    useAuthStore.getState().setAuth(access_token, user);
+    try {
+        const user = jwt_decode(access_token) ?? null;
+        if (!user) throw new Error("Invalid access token");
+        useAuthStore.getState().setAuth(access_token, user);
+        markSessionHint();
+    } catch {
+        clearAuthSession();
+    }
 };
 
 export const login = async (email, password) => {
@@ -134,6 +162,13 @@ export const logout = async () => {
 /** Restore the in-memory access token from the HttpOnly refresh cookie. */
 export const setUser = async () => {
     try {
+        // The refresh token is HttpOnly (not readable by JS). Use a non-sensitive
+        // local hint so anonymous visitors do not trigger refresh 400/401 noise.
+        if (!hasSessionHint()) {
+            clearAuthSession();
+            return false;
+        }
+
         const response = await getRefreshToken();
         if (!response?.access) {
             throw new Error("No access token returned");
@@ -141,16 +176,25 @@ export const setUser = async () => {
         setAuthUser(response.access);
         return true;
     } catch (error) {
-        // "No session" is normal on first visit / after logout (no refresh cookie).
         const status = error?.response?.status;
-        if (status !== 401 && status !== 400) {
-            if (isNetworkError(error)) {
-                console.warn("Session restore skipped: backend unreachable.");
-                notifyNetworkError();
-            } else {
-                console.error("Error restoring session:", error);
-            }
+        const invalidSession = status === 401 || status === 400 || status === 403;
+
+        if (invalidSession) {
+            // Expired/missing/blacklisted/invalid refresh token: clear local session.
+            clearAuthSession();
+            return false;
         }
+
+        // Temporary backend outage/network issue: preserve session hint so a later
+        // reload can restore the session when backend is available again.
+        if (isNetworkError(error) || !status || status >= 500) {
+            console.warn("Session restore skipped: backend unreachable.");
+            notifyNetworkError();
+            clearAuthSession({ keepSessionHint: true });
+            return false;
+        }
+
+        console.error("Error restoring session:", error);
         clearAuthSession();
         return false;
     } finally {

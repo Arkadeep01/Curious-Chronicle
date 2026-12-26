@@ -24,7 +24,7 @@ function Login() {
     };
 
     const resetForm = () => {
-        setBioData({ email: "", password: "" });
+        setBioData((prev) => ({ ...prev, password: "" }));
     };
 
     const handleLogin = async (e) => {
@@ -44,10 +44,7 @@ function Login() {
             );
 
             if (error) {
-                Toast(
-                    "error",
-                    error?.message || "Invalid credentials"
-                );
+                Toast("error", error || "Invalid credentials");
                 resetForm();
                 return;
             }

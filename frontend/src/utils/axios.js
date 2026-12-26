@@ -3,6 +3,7 @@ import {
   clearAuthSession,
   getRefreshToken,
   isAccessTokenExpired,
+  isNetworkError,
   setAuthUser,
 } from "./auth";
 import { useAuthStore } from "../store/auth";
@@ -123,7 +124,18 @@ apiInstance.interceptors.response.use(
       originalRequest.headers.Authorization = `Bearer ${response.access}`;
       return apiInstance(originalRequest);
     } catch (refreshError) {
-      clearAuthSession();
+      const status = refreshError?.response?.status;
+      const invalidSession = status === 400 || status === 401 || status === 403;
+
+      if (invalidSession) {
+        clearAuthSession();
+      } else if (isNetworkError(refreshError) || !status || status >= 500) {
+        // Temporary outage: keep session hint for next restore; clear only in-memory token.
+        clearAuthSession({ keepSessionHint: true });
+      } else {
+        clearAuthSession();
+      }
+
       if (originalRequest.headers) {
         delete originalRequest.headers.Authorization;
       }

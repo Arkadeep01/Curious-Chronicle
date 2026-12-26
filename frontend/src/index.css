@@ -5540,3 +5540,11 @@ input[type="checkbox"] {
   .ai-assistant-drawer .ai-context-grid { grid-template-columns:1fr; }
   .ai-assistant-drawer .ai-suggestion-card { flex-direction:column; }
 }
+
+/* Auth form field errors */
+.auth-field-error {
+  color: #ff6b6b;
+  font-size: 0.85rem;
+  margin: 6px 0 10px;
+  line-height: 1.3;
+}
