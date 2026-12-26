@@ -41,15 +41,7 @@ function Header() {
             </span>
           </Link>
 
-          <Link
-            to="/stories"
-            className="px-3 py-1 text-decoration-none text-dark"
-            style={{
-              background: "#f1f5f9",
-              borderRadius: "20px",
-              fontSize: "14px",
-            }}
-          >
+          <Link to="/stories" className="header-stories-pill">
             Stories
           </Link>
         </div>

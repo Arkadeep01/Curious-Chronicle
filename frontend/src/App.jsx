@@ -34,18 +34,125 @@ function App() {
 
     if (!dot || !ring) return;
 
-    const moveCursor = (e) => {
-      dot.style.left = e.clientX + "px";
-      dot.style.top = e.clientY + "px";
-      ring.style.left = e.clientX + "px";
-      ring.style.top = e.clientY + "px";
+    const root = document.documentElement;
+    const canUseCustomCursor = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if (!canUseCustomCursor) return;
+    root.classList.add("custom-cursor-active");
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const magneticSelector = [
+      ".trending-hero-title",
+      ".trending-small-title",
+      ".story-grid-title",
+      ".clickable-author",
+      ".author-btn",
+      ".category-item",
+      ".author-box h4",
+    ].join(", ");
+
+    let mouseX = 0;
+    let mouseY = 0;
+    let ringX = 0;
+    let ringY = 0;
+    let rafId = 0;
+    let activeMagnetic = null;
+
+    const setDot = (x, y) => {
+      dot.style.left = `${x}px`;
+      dot.style.top = `${y}px`;
     };
 
-    const hover = () => ring.classList.add("cursor-hover");
-    const unhover = () => ring.classList.remove("cursor-hover");
+    const setRing = (x, y) => {
+      ring.style.left = `${x}px`;
+      ring.style.top = `${y}px`;
+    };
+
+    const getMagneticTarget = (x, y) => {
+      if (reduceMotion.matches) return null;
+      const elements = document.querySelectorAll(magneticSelector);
+      let best = null;
+
+      elements.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const radius = 28;
+        const expanded = {
+          left: rect.left - radius,
+          right: rect.right + radius,
+          top: rect.top - radius,
+          bottom: rect.bottom + radius,
+        };
+        const inside =
+          x >= expanded.left &&
+          x <= expanded.right &&
+          y >= expanded.top &&
+          y <= expanded.bottom;
+        if (!inside) return;
+
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = x - cx;
+        const dy = y - cy;
+        const dist = Math.hypot(dx, dy);
+
+        if (!best || dist < best.dist) {
+          best = { el, rect, dist, cx, cy };
+        }
+      });
+
+      return best;
+    };
+
+    const render = () => {
+      rafId = 0;
+      let targetX = mouseX;
+      let targetY = mouseY;
+
+      const magnetic = getMagneticTarget(mouseX, mouseY);
+      activeMagnetic = magnetic?.el || null;
+
+      if (magnetic) {
+        const strength = 0.35;
+        targetX = mouseX + (magnetic.cx - mouseX) * strength;
+        targetY = mouseY + (magnetic.cy - mouseY) * strength;
+        ring.classList.add("cursor-magnetic");
+      } else {
+        ring.classList.remove("cursor-magnetic");
+      }
+
+      // Smooth ring follow for a natural magnetic feel.
+      ringX += (targetX - ringX) * 0.28;
+      ringY += (targetY - ringY) * 0.28;
+
+      setDot(mouseX, mouseY);
+      setRing(ringX, ringY);
+    };
+
+    const queueRender = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(render);
+    };
+
+    const moveCursor = (e) => {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+      queueRender();
+    };
+
+    const hover = (e) => {
+      ring.classList.add("cursor-hover");
+      if (e?.currentTarget?.matches?.(magneticSelector)) {
+        ring.classList.add("cursor-magnetic");
+      }
+    };
+    const unhover = () => {
+      if (!activeMagnetic) ring.classList.remove("cursor-magnetic");
+      ring.classList.remove("cursor-hover");
+    };
 
     const attachListeners = () => {
-      document.querySelectorAll("a, button, .logo").forEach((el) => {
+      document.querySelectorAll("a, button, .logo, .clickable-author").forEach((el) => {
+        if (el.dataset.cursorBound === "true") return;
+        el.dataset.cursorBound = "true";
         el.addEventListener("mouseenter", hover);
         el.addEventListener("mouseleave", unhover);
       });
@@ -54,12 +161,14 @@ function App() {
     const mutationObserver = new MutationObserver(attachListeners);
     mutationObserver.observe(document.body, { childList: true, subtree: true });
 
-    window.addEventListener("mousemove", moveCursor);
+    window.addEventListener("mousemove", moveCursor, { passive: true });
     attachListeners();
 
     return () => {
       window.removeEventListener("mousemove", moveCursor);
       mutationObserver.disconnect();
+      if (rafId) window.cancelAnimationFrame(rafId);
+      root.classList.remove("custom-cursor-active");
     };
   }, []);
 

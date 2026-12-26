@@ -141,12 +141,12 @@ function Index() {
         </div>
       </section>
 
-      {/* CATEGORY SIDEBAR SECTION */}
-      <section className="category-section">
+      {/* CATEGORY SIDEBAR + TRENDING (shared row only) */}
+      <section className="category-section homepage-trending-area">
         <div className="container-fluid px-4 px-xl-5">
-          <div className="row gx-5 gy-5">
+          <div className="row gx-5 gy-5 homepage-trending-layout">
             {/* SIDEBAR */}
-            <div className="col-lg-3">
+            <aside className="col-lg-3 homepage-category-sidebar">
               <div className="category-card">
                 <div className="category-header">
                   <span>↗</span>
@@ -181,36 +181,54 @@ function Index() {
                   </Link>
                 </div>
               </div>
-            </div>
+            </aside>
 
-            {/* STORIES SECTION */}
-            <div className="col-lg-9 stories-stack">
+            {/* TRENDING ONLY (keeps side-by-side with sidebar) */}
+            <div className="col-lg-9 stories-stack homepage-trending-content">
               <div className="home-story-block">
                 <TrendingSection
                   title="Trending Stories"
                   posts={trendingPosts}
-                  maxPosts={6}
+                  maxPosts={3}
                   showHeader={true}
                   withContainer={false}
-                />
-              </div>
-              <div className="home-story-block">
-                <TrendingSection
-                  title="Popular Stories"
-                  posts={popularPosts}
-                  maxPosts={6}
-                  withContainer={false}
-                />
-              </div>
-              <div className="home-story-block">
-                <TrendingSection
-                  title="Latest Stories"
-                  posts={latestPosts}
-                  maxPosts={6}
-                  withContainer={false}
+                  sectionClassName="trending-stories-section"
+                  variant="trending"
                 />
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* POPULAR (full-width, outside sidebar column constraint) */}
+      <section className="home-fullwidth-stories homepage-popular-area">
+        <div className="container-fluid px-4 px-xl-5">
+          <div className="home-story-block">
+            <TrendingSection
+              title="Popular Stories"
+              posts={popularPosts}
+              maxPosts={6}
+              withContainer={false}
+              sectionClassName="popular-stories-section"
+              variant="popular"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* LATEST (full-width, outside sidebar column constraint) */}
+      <section className="home-fullwidth-stories homepage-latest-area">
+        <div className="container-fluid px-4 px-xl-5">
+          <div className="home-story-block">
+            <TrendingSection
+              title="Latest Stories"
+              posts={latestPosts}
+              maxPosts={6}
+              withContainer={false}
+              sectionClassName="latest-stories-section"
+              variant="latest"
+            />
           </div>
         </div>
       </section>
