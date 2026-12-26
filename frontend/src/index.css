@@ -50,7 +50,6 @@ a {
 body {
   margin: 0;
   background: whitesmoke;
-  cursor: none;
 }
 
 
@@ -80,6 +79,11 @@ body {
   pointer-events: none;
   z-index: 9999;
   will-change: left, top;
+  opacity: 0;
+}
+
+html.custom-cursor-active .cursor-nib {
+  opacity: 1;
 }
 
 .nib-svg {
@@ -101,6 +105,11 @@ body {
   transition: border-color 0.12s ease, width 0.12s ease, height 0.12s ease, opacity 0.12s ease;
   z-index: 9998;
   will-change: left, top;
+  opacity: 0;
+}
+
+html.custom-cursor-active .cursor-ring {
+  opacity: 1;
 }
 
 .cursor-ring.cursor-hover {
