@@ -1,4 +1,4 @@
-import time
+﻿import time
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -152,38 +152,19 @@ def record_text_usage(generation, result, config=None):
     return usage
 
 
-def record_image_usage(generation, image_count, config=None):
-    config = config or get_config()
-    estimated_cost = config.image_cost(image_count)
-    usage, _ = AIUsageLog.objects.update_or_create(
-        generation=generation,
-        defaults={
-            "input_tokens": None,
-            "output_tokens": None,
-            "image_count": image_count,
-            "estimated_cost": estimated_cost,
-            "currency": "USD",
-        },
-    )
-    return usage
-
-
 def get_usage_summary(user):
     config = get_config()
     usage_date = timezone.localdate()
     text_snapshot = get_quota_snapshot(user, GenerationType.TEXT)
-    image_snapshot = get_quota_snapshot(user, GenerationType.IMAGE)
     logs = AIUsageLog.objects.filter(
         generation__user=user,
         generation__created_at__date=usage_date,
     )
     text_logs = logs.filter(generation__generation_type=GenerationType.TEXT)
-    image_logs = logs.filter(generation__generation_type=GenerationType.IMAGE)
     text_totals = text_logs.aggregate(
         input_tokens=Sum("input_tokens"),
         output_tokens=Sum("output_tokens"),
     )
-    image_totals = image_logs.aggregate(image_count=Sum("image_count"))
     estimated_cost = None
     currency = None
     if config.cost_tracking_enabled():
@@ -195,17 +176,12 @@ def get_usage_summary(user):
         "date": usage_date.isoformat(),
         "quota": {
             GenerationType.TEXT.value: text_snapshot.as_dict(),
-            GenerationType.IMAGE.value: image_snapshot.as_dict(),
         },
         "usage": {
             "text": {
                 "generations": text_logs.count(),
                 "input_tokens": text_totals["input_tokens"] or 0,
                 "output_tokens": text_totals["output_tokens"] or 0,
-            },
-            "image": {
-                "generations": image_logs.count(),
-                "images": image_totals["image_count"] or 0,
             },
             "estimated_cost": estimated_cost,
             "currency": currency,

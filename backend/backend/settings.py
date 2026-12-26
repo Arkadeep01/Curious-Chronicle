@@ -103,13 +103,13 @@ INSTALLED_APPS = [
     "rest_framework_simplejwt.token_blacklist",
     "drf_yasg",
     "anymail",
-    "storages",
     "django_ckeditor_5",
 ]
 
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "django.middleware.gzip.GZipMiddleware",
     "api.middleware.RequestBodySizeLimitMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -152,11 +152,17 @@ if _DATABASE_URL.startswith(("libsql://", "libsql:")):
             "ENGINE": "libsql_turso",
             "NAME": _DATABASE_URL,
             "OPTIONS": _db_options,
+            "CONN_MAX_AGE": 0,
+            "CONN_HEALTH_CHECKS": False,
         }
     }
 else:
     DATABASES = {
-        "default": dj_database_url.parse(_DATABASE_URL)
+        "default": dj_database_url.parse(
+            _DATABASE_URL,
+            conn_max_age=env.int("DB_CONN_MAX_AGE", default=60),
+            conn_health_checks=True,
+        )
     }
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -183,15 +189,55 @@ USE_TZ = True
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 STATIC_URL = "/static/"
-STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
 STATICFILES_DIRS = [BASE_DIR / "static",]
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
-MEDIA_URL = env("MEDIA_URL", "/media/")
-if not MEDIA_URL.endswith("/"):
-    MEDIA_URL = f"{MEDIA_URL}/"
-MEDIA_ROOT = BASE_DIR / "media"
-MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
+USE_SUPABASE_STORAGE = env.bool("USE_SUPABASE_STORAGE", default=False)
+SUPABASE_URL = env("SUPABASE_URL", default="").rstrip("/")
+SUPABASE_SECRET_KEY = env("SUPABASE_SECRET_KEY", default="")
+SUPABASE_STORAGE_BUCKET = env("SUPABASE_STORAGE_BUCKET", default="")
+
+if USE_SUPABASE_STORAGE:
+    missing = [
+        name for name, value in {
+            "SUPABASE_URL": SUPABASE_URL,
+            "SUPABASE_SECRET_KEY": SUPABASE_SECRET_KEY,
+            "SUPABASE_STORAGE_BUCKET": SUPABASE_STORAGE_BUCKET,
+        }.items() if not value
+    ]
+    if missing:
+        raise ImproperlyConfigured(
+            "USE_SUPABASE_STORAGE=True but required settings are missing: " + ", ".join(missing)
+        )
+    STORAGES = {
+        "default": {
+            "BACKEND": "api.storage_backends.SupabaseStorage",
+            "OPTIONS": {
+                "url": SUPABASE_URL,
+                "key": SUPABASE_SECRET_KEY,
+                "bucket": SUPABASE_STORAGE_BUCKET,
+            },
+        },
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        },
+    }
+    MEDIA_URL = f"{SUPABASE_URL}/storage/v1/object/public/{SUPABASE_STORAGE_BUCKET}/"
+    MEDIA_ROOT = BASE_DIR / "media"  # kept for local migration/backup use; active storage is Supabase
+else:
+    STORAGES = {
+        "default": {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+        },
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        },
+    }
+    MEDIA_URL = env("MEDIA_URL", "/media/")
+    if not MEDIA_URL.endswith("/"):
+        MEDIA_URL = f"{MEDIA_URL}/"
+    MEDIA_ROOT = BASE_DIR / "media"
+    MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
 
 AUTH_USER_MODEL = "api.User"
 # Public backend URL used for absolute media links in API responses
@@ -204,19 +250,11 @@ if not SITE_URL:
 AI_ENABLED = env.bool("AI_ENABLED", default=False)
 AI_TITLE_ENABLED = env.bool("AI_TITLE_ENABLED", default=True)
 AI_WRITING_ENABLED = env.bool("AI_WRITING_ENABLED", default=True)
-AI_IMAGE_ENABLED = env.bool("AI_IMAGE_ENABLED", default=True)
 AI_GLOBAL_DAILY_TEXT_LIMIT = env.int("AI_GLOBAL_DAILY_TEXT_LIMIT", default=0)
-AI_GLOBAL_DAILY_IMAGE_LIMIT = env.int("AI_GLOBAL_DAILY_IMAGE_LIMIT", default=0)
-AI_MAX_CONCURRENT_IMAGE_JOBS = env.int("AI_MAX_CONCURRENT_IMAGE_JOBS", default=5)
 AI_TEXT_PROVIDER = env.str("AI_TEXT_PROVIDER", default="")
 AI_TEXT_MODEL = env.str("AI_TEXT_MODEL", default="")
 AI_TEXT_API_KEY = env.str("AI_TEXT_API_KEY", default="")
 AI_TEXT_BASE_URL = env.str("AI_TEXT_BASE_URL", default="https://api.openai.com/v1")
-AI_IMAGE_PROVIDER = env.str("AI_IMAGE_PROVIDER", default="")
-AI_IMAGE_MODEL = env.str("AI_IMAGE_MODEL", default="")
-AI_IMAGE_API_KEY = env.str("AI_IMAGE_API_KEY", default="")
-AI_IMAGE_BASE_URL = env.str("AI_IMAGE_BASE_URL", default="https://api.openai.com/v1")
-AI_IMAGE_SIZE = env.str("AI_IMAGE_SIZE", default="")
 AI_REQUEST_TIMEOUT = env.float("AI_REQUEST_TIMEOUT", default=30.0)
 AI_MAX_RETRIES = env.int("AI_MAX_RETRIES", default=2)
 AI_MAX_INPUT_LENGTH = env.int("AI_MAX_INPUT_LENGTH", default=8000)
@@ -239,20 +277,10 @@ AI_WRITING_MAX_SELECTED_TEXT_LENGTH = env.int("AI_WRITING_MAX_SELECTED_TEXT_LENG
 AI_WRITING_MAX_CONTEXT_LENGTH = env.int("AI_WRITING_MAX_CONTEXT_LENGTH", default=4000)
 AI_WRITING_MAX_OUTPUT_TOKENS = env.int("AI_WRITING_MAX_OUTPUT_TOKENS", default=900)
 AI_DAILY_TEXT_LIMIT = env.int("AI_DAILY_TEXT_LIMIT", default=20)
-AI_DAILY_IMAGE_LIMIT = env.int("AI_DAILY_IMAGE_LIMIT", default=5)
-AI_IMAGE_RETENTION_DAYS = env.int("AI_IMAGE_RETENTION_DAYS", default=7)
 AI_TEXT_INPUT_COST_PER_1K = env.str("AI_TEXT_INPUT_COST_PER_1K", default="")
 AI_TEXT_OUTPUT_COST_PER_1K = env.str("AI_TEXT_OUTPUT_COST_PER_1K", default="")
-AI_IMAGE_COST_PER_IMAGE = env.str("AI_IMAGE_COST_PER_IMAGE", default="")
 AI_THROTTLE_RATE = env.str("AI_THROTTLE_RATE", default="60/min")
 AI_TEXT_THROTTLE_RATE = env.str("AI_TEXT_THROTTLE_RATE", default="10/min")
-AI_IMAGE_THROTTLE_RATE = env.str("AI_IMAGE_THROTTLE_RATE", default="3/min")
-
-AI_IMAGE_ASYNC = env.bool("AI_IMAGE_ASYNC", default=True)
-AI_IMAGE_MAX_COUNT = env.int("AI_IMAGE_MAX_COUNT", default=4)
-AI_IMAGE_MAX_PROMPT_LENGTH = env.int("AI_IMAGE_MAX_PROMPT_LENGTH", default=1000)
-AI_IMAGE_DEFAULT_ASPECT_RATIO = env.str("AI_IMAGE_DEFAULT_ASPECT_RATIO", default="16:9")
-AI_IMAGE_DEFAULT_STYLE = env.str("AI_IMAGE_DEFAULT_STYLE", default="editorial")
 
 DATA_UPLOAD_MAX_MEMORY_SIZE = env.int(
     "DATA_UPLOAD_MAX_MEMORY_SIZE", default=10 * 1024 * 1024
@@ -297,7 +325,6 @@ REST_FRAMEWORK = {
         "interactions": env("THROTTLE_INTERACTIONS", default="60/min"),
         "ai": AI_THROTTLE_RATE,
         "ai_text": AI_TEXT_THROTTLE_RATE,
-        "ai_image": AI_IMAGE_THROTTLE_RATE,
     },
 }
 
@@ -748,3 +775,13 @@ legend {
     background: rgba(32, 201, 151, 0.3);
 }
 """
+
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "curiouschronicle-default",
+        "TIMEOUT": 60,
+    }
+}
+PUBLIC_API_CACHE_TTL = env.int("PUBLIC_API_CACHE_TTL", default=60)

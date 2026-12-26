@@ -124,7 +124,10 @@ class PublicProfileSerializer(serializers.ModelSerializer):
         annotated = getattr(profile, "active_post_count", None)
         if annotated is not None:
             return annotated
-        return api_models.Post.objects.filter(user=profile.user, status="Active").count()
+        by_user = self.context.get("profile_post_counts_by_user", {})
+        if profile.user_id in by_user:
+            return by_user[profile.user_id]
+        return api_models.Post.objects.filter(user_id=profile.user_id, status="Active").count()
 
 
 class ProfileSerializer(serializers.ModelSerializer):
@@ -190,7 +193,10 @@ class ProfileSerializer(serializers.ModelSerializer):
         annotated = getattr(profile, "active_post_count", None)
         if annotated is not None:
             return annotated
-        return api_models.Post.objects.filter(user=profile.user, status="Active").count()
+        by_user = self.context.get("profile_post_counts_by_user", {})
+        if profile.user_id in by_user:
+            return by_user[profile.user_id]
+        return api_models.Post.objects.filter(user_id=profile.user_id, status="Active").count()
 
     def validate_facebook(self, value):
         try:
@@ -220,6 +226,12 @@ class CategorySerializer(serializers.ModelSerializer):
     image = AbsoluteImageField(read_only=True)
 
     def get_post_count(self, category):
+        annotated = getattr(category, "active_post_count", None)
+        if annotated is not None:
+            return annotated
+        annotated = self.context.get("category_post_counts", {}).get(category.id)
+        if annotated is not None:
+            return annotated
         return category.posts.filter(status="Active").count()
 
     class Meta:
@@ -285,15 +297,49 @@ class PostSerializer(serializers.ModelSerializer):
 
     def get_user_has_liked(self, obj):
         request = self.context.get("request")
-        if request and request.user.is_authenticated:
-            return obj.Likes.filter(pk=request.user.pk).exists()
-        return False
+        user = getattr(request, "user", None)
+        if not user or not user.is_authenticated:
+            return False
+        liked_ids = self.context.get("liked_post_ids")
+        if liked_ids is not None:
+            return obj.id in liked_ids
+        prefetched = getattr(obj, "_prefetched_objects_cache", {})
+        if "Likes" in prefetched:
+            return any(u.pk == user.pk for u in obj.Likes.all())
+        return obj.Likes.filter(pk=user.pk).exists()
 
     def get_user_has_bookmarked(self, obj):
         request = self.context.get("request")
-        if request and request.user.is_authenticated:
-            return api_models.Bookmark.objects.filter(post=obj, user=request.user).exists()
-        return False
+        user = getattr(request, "user", None)
+        if not user or not user.is_authenticated:
+            return False
+        bookmarked_ids = self.context.get("bookmarked_post_ids")
+        if bookmarked_ids is not None:
+            return obj.id in bookmarked_ids
+        return api_models.Bookmark.objects.filter(post=obj, user=user).exists()
+
+
+class PostListSerializer(PostSerializer):
+    """Lighter serializer for list endpoints (no comments/description body)."""
+
+    class Meta(PostSerializer.Meta):
+        fields = (
+            "id",
+            "title",
+            "image",
+            "status",
+            "tags",
+            "views",
+            "slug",
+            "date",
+            "Likes",
+            "user_has_liked",
+            "user_has_bookmarked",
+            "profile",
+            "category",
+            "user",
+        )
+        read_only_fields = fields
 
 
 class PostWriteSerializer(serializers.ModelSerializer):
@@ -317,11 +363,10 @@ class PostWriteSerializer(serializers.ModelSerializer):
         allow_null=True,
         validators=[validate_image_upload],
     )
-    ai_image_id = serializers.IntegerField(required=False, write_only=True, min_value=1)
 
     class Meta:
         model = api_models.Post
-        fields = ("title", "description", "image", "ai_image_id", "category", "tags", "post_status")
+        fields = ("title", "description", "image", "category", "tags", "post_status")
 
     def validate_title(self, value):
         value = value.strip()
@@ -345,42 +390,13 @@ class PostWriteSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Tags must be 255 characters or fewer.")
         return value
 
-    def _apply_ai_image(self, validated_data):
-        ai_image_id = validated_data.pop('ai_image_id', None)
-        # Manual upload wins if a real file was provided.
-        if validated_data.get('image'):
-            return
-        if not ai_image_id:
-            return
-        from ai.models import AIGeneratedImage
-        from django.utils import timezone
-        from django.core.files.base import File
-        user = self.context['request'].user
-        image = AIGeneratedImage.objects.select_related('generation').filter(id=ai_image_id, generation__user=user).first()
-        if image is None:
-            raise serializers.ValidationError({'ai_image_id': 'The selected AI image was not found.'})
-        if not image.image:
-            raise serializers.ValidationError({'ai_image_id': 'The selected AI image is unavailable.'})
-        image.is_accepted = True
-        image.accepted_at = image.accepted_at or timezone.now()
-        image.expires_at = None
-        image.save(update_fields=['is_accepted', 'accepted_at', 'expires_at'])
-        with image.image.open('rb') as src:
-            validated_data['image'] = File(src, name=image.image.name.split('/')[-1])
-            # File will be read by storage save; ensure content copied by Django
-            validated_data['image'] = src.read()
-        from django.core.files.base import ContentFile
-        validated_data['image'] = ContentFile(validated_data['image'], name=image.image.name.split('/')[-1])
-
     def create(self, validated_data):
         user = self.context["request"].user
         profile, _ = api_models.Profile.objects.get_or_create(user=user)
         validated_data.setdefault("status", "Active")
-        self._apply_ai_image(validated_data)
         return api_models.Post.objects.create(user=user, profile=profile, **validated_data)
 
     def update(self, instance, validated_data):
-        self._apply_ai_image(validated_data)
         for field, value in validated_data.items():
             setattr(instance, field, value)
         instance.save()

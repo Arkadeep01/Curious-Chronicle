@@ -1,11 +1,6 @@
-from django.contrib import admin
+﻿from django.contrib import admin
 
-from ai.models import (
-    AIGeneratedImage,
-    AIGeneration,
-    AIQuotaCounter,
-    AIUsageLog,
-)
+from ai.models import AIGeneration, AIQuotaCounter, AIUsageLog
 
 
 class AIUsageLogInline(admin.StackedInline):
@@ -18,26 +13,6 @@ class AIUsageLogInline(admin.StackedInline):
         "image_count",
         "estimated_cost",
         "currency",
-        "created_at",
-    ]
-
-    def has_add_permission(self, request, obj=None):
-        return False
-
-
-class AIGeneratedImageInline(admin.TabularInline):
-    model = AIGeneratedImage
-    extra = 0
-    can_delete = False
-    readonly_fields = [
-        "reference_id",
-        "image",
-        "width",
-        "height",
-        "mime_type",
-        "is_accepted",
-        "accepted_at",
-        "expires_at",
         "created_at",
     ]
 
@@ -80,7 +55,7 @@ class AIGenerationAdmin(admin.ModelAdmin):
         "completed_at",
     ]
     date_hierarchy = "created_at"
-    inlines = [AIUsageLogInline, AIGeneratedImageInline]
+    inlines = [AIUsageLogInline]
 
     def has_add_permission(self, request):
         return False
@@ -103,37 +78,6 @@ class AIUsageLogAdmin(admin.ModelAdmin):
         "image_count",
         "estimated_cost",
         "currency",
-        "created_at",
-    ]
-    date_hierarchy = "created_at"
-
-    def has_add_permission(self, request):
-        return False
-
-
-@admin.register(AIGeneratedImage)
-class AIGeneratedImageAdmin(admin.ModelAdmin):
-    list_display = [
-        "reference_id",
-        "generation",
-        "mime_type",
-        "width",
-        "height",
-        "is_accepted",
-        "expires_at",
-        "created_at",
-    ]
-    list_filter = ["mime_type", "is_accepted", "created_at"]
-    readonly_fields = [
-        "reference_id",
-        "generation",
-        "image",
-        "width",
-        "height",
-        "mime_type",
-        "is_accepted",
-        "accepted_at",
-        "expires_at",
         "created_at",
     ]
     date_hierarchy = "created_at"

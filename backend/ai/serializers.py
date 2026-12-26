@@ -1,8 +1,8 @@
-import re
+﻿import re
 
 from rest_framework import serializers
 
-from ai.models import AIGeneratedImage, AIGeneration, AIUsageLog
+from ai.models import AIGeneration, AIUsageLog
 
 
 class AIGenerationSerializer(serializers.ModelSerializer):
@@ -37,22 +37,6 @@ class AIUsageLogSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class AIGeneratedImageSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = AIGeneratedImage
-        fields = [
-            "reference_id",
-            "width",
-            "height",
-            "mime_type",
-            "is_accepted",
-            "accepted_at",
-            "expires_at",
-            "created_at",
-        ]
-        read_only_fields = fields
-
-
 class ProviderStatusSerializer(serializers.Serializer):
     available = serializers.BooleanField()
     provider = serializers.CharField(allow_null=True)
@@ -80,14 +64,8 @@ class TextUsageSerializer(serializers.Serializer):
     output_tokens = serializers.IntegerField()
 
 
-class ImageUsageSerializer(serializers.Serializer):
-    generations = serializers.IntegerField()
-    images = serializers.IntegerField()
-
-
 class UsageTotalsSerializer(serializers.Serializer):
     text = TextUsageSerializer()
-    image = ImageUsageSerializer()
     estimated_cost = serializers.CharField(allow_null=True)
     currency = serializers.CharField(allow_null=True)
 
@@ -121,43 +99,13 @@ class KeywordsField(serializers.Field):
 
 class TitleGenerationRequestSerializer(serializers.Serializer):
     topic = serializers.CharField(trim_whitespace=True, allow_blank=False)
-    existing_title = serializers.CharField(
-        required=False,
-        allow_blank=True,
-        default="",
-        trim_whitespace=True,
-    )
-    content = serializers.CharField(
-        required=False,
-        allow_blank=True,
-        default="",
-        trim_whitespace=False,
-    )
-    category = serializers.CharField(
-        required=False,
-        allow_blank=True,
-        default="",
-        trim_whitespace=True,
-    )
+    existing_title = serializers.CharField(required=False, allow_blank=True, default="", trim_whitespace=True)
+    content = serializers.CharField(required=False, allow_blank=True, default="", trim_whitespace=False)
+    category = serializers.CharField(required=False, allow_blank=True, default="", trim_whitespace=True)
     keywords = KeywordsField(required=False, default=list)
-    target_audience = serializers.CharField(
-        required=False,
-        allow_blank=True,
-        default="",
-        trim_whitespace=True,
-    )
-    language = serializers.CharField(
-        required=False,
-        allow_blank=True,
-        default="en",
-        trim_whitespace=True,
-    )
-    tone = serializers.CharField(
-        required=False,
-        allow_blank=True,
-        default="professional",
-        trim_whitespace=True,
-    )
+    target_audience = serializers.CharField(required=False, allow_blank=True, default="", trim_whitespace=True)
+    language = serializers.CharField(required=False, allow_blank=True, default="en", trim_whitespace=True)
+    tone = serializers.CharField(required=False, allow_blank=True, default="professional", trim_whitespace=True)
     number_of_suggestions = serializers.IntegerField(required=False, default=5)
 
 
@@ -212,49 +160,3 @@ class WritingResponseSerializer(serializers.Serializer):
     status = serializers.CharField()
     remaining_quota = serializers.IntegerField()
     quota = QuotaSerializer()
-
-class ImageGenerationRequestSerializer(serializers.Serializer):
-    prompt = serializers.CharField(required=False, allow_blank=True, default='', trim_whitespace=False)
-    title = serializers.CharField(required=False, allow_blank=True, default='')
-    blog_title = serializers.CharField(required=False, allow_blank=True, default='')
-    category = serializers.CharField(required=False, allow_blank=True, default='')
-    blog_category = serializers.CharField(required=False, allow_blank=True, default='')
-    summary = serializers.CharField(required=False, allow_blank=True, default='', trim_whitespace=False)
-    content_summary = serializers.CharField(required=False, allow_blank=True, default='', trim_whitespace=False)
-    content = serializers.CharField(required=False, allow_blank=True, default='', trim_whitespace=False)
-    style = serializers.CharField(required=False, allow_blank=True, default='editorial')
-    image_style = serializers.CharField(required=False, allow_blank=True, default='')
-    aspect_ratio = serializers.CharField(required=False, allow_blank=True, default='16:9')
-    image_count = serializers.IntegerField(required=False, default=1)
-    number_of_images = serializers.IntegerField(required=False)
-    post_id = serializers.IntegerField(required=False, allow_null=True)
-    idempotency_key = serializers.CharField(required=False, allow_blank=True, default='', max_length=128)
-
-
-class GeneratedImageSerializer(serializers.Serializer):
-    id = serializers.IntegerField()
-    reference_id = serializers.CharField()
-    url = serializers.CharField()
-    width = serializers.IntegerField(allow_null=True)
-    height = serializers.IntegerField(allow_null=True)
-    mime_type = serializers.CharField()
-    is_accepted = serializers.BooleanField()
-    style = serializers.CharField(allow_blank=True)
-    aspect_ratio = serializers.CharField(allow_blank=True)
-    created_at = serializers.CharField(allow_null=True)
-
-
-class ImageJobSerializer(serializers.Serializer):
-    job_id = serializers.CharField()
-    id = serializers.IntegerField()
-    status = serializers.CharField()
-    prompt = serializers.CharField()
-    style = serializers.CharField(allow_blank=True)
-    aspect_ratio = serializers.CharField(allow_blank=True)
-    image_count = serializers.IntegerField()
-    images = GeneratedImageSerializer(many=True)
-    error = serializers.CharField(allow_blank=True)
-    created_at = serializers.CharField(allow_null=True)
-    completed_at = serializers.CharField(allow_null=True)
-    remaining_quota = serializers.IntegerField(required=False)
-    quota = QuotaSerializer(required=False)

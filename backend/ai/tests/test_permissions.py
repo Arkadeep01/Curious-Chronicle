@@ -13,8 +13,6 @@ AI_ENABLED_SETTINGS = {
     "AI_ENABLED": True,
     "AI_TEXT_PROVIDER": "mock",
     "AI_TEXT_MODEL": "mock-text",
-    "AI_IMAGE_PROVIDER": "mock",
-    "AI_IMAGE_MODEL": "mock-image",
 }
 
 
@@ -66,10 +64,6 @@ class AIEndpointPermissionTests(APITestCase):
         AI_TEXT_MODEL="configured-model",
         AI_TEXT_API_KEY="sk-test-secret-key-123456789",
         AI_TEXT_BASE_URL="https://api.example.com/v1",
-        AI_IMAGE_PROVIDER="openai",
-        AI_IMAGE_MODEL="configured-image-model",
-        AI_IMAGE_API_KEY="sk-test-image-secret-123456789",
-        AI_IMAGE_BASE_URL="https://api.example.com/v1",
     )
     def test_capabilities_does_not_expose_api_keys(self):
         self.client.force_authenticate(self.user)
@@ -79,7 +73,6 @@ class AIEndpointPermissionTests(APITestCase):
         self.assertNotIn("sk-test-secret-key", content)
         self.assertNotIn("sk-test-image-secret", content)
         self.assertNotIn("AI_TEXT_API_KEY", content)
-        self.assertNotIn("AI_IMAGE_API_KEY", content)
         self.assertTrue(response.data["providers"]["text"]["available"])
 
     @override_settings(**AI_ENABLED_SETTINGS)

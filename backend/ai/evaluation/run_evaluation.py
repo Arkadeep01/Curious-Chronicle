@@ -24,17 +24,12 @@ def main():
             AI_ENABLED=True,
             AI_TITLE_ENABLED=True,
             AI_WRITING_ENABLED=True,
-            AI_IMAGE_ENABLED=True,
             AI_TEXT_PROVIDER='mock',
             AI_TEXT_MODEL='mock-text',
-            AI_IMAGE_PROVIDER='mock',
-            AI_IMAGE_MODEL='mock-image',
-            AI_IMAGE_ASYNC=False,
             AI_DAILY_TEXT_LIMIT=1000,
             AI_DAILY_IMAGE_LIMIT=1000,
             AI_THROTTLE_RATE='100000/min',
             AI_TEXT_THROTTLE_RATE='100000/min',
-            AI_IMAGE_THROTTLE_RATE='100000/min',
         )
         settings_override.enable()
 
@@ -78,23 +73,6 @@ def main():
             trdet.append({'id':c['id'],'action':c['action'],'status':r.status_code,'passed':ok and evr['passed']})
         results['cases']['writing_transforms']={'total':len(trans),'passed':trpass,'details':trdet}
 
-        imgs=ev.load('image_cases.json')
-        ipass=0; idet=[]
-        with override_settings(AI_IMAGE_ASYNC=False):
-            for c in imgs:
-                r=client.post('/api/ai/generate/image/', {'prompt':c['prompt'],'style':c['style'],'aspect_ratio':c['aspect_ratio']}, format='json')
-                ok=r.status_code in (200,202)
-                data=r.data if ok else {}
-                if ok and data.get('status')!='succeeded':
-                    job=data.get('job_id')
-                    if job:
-                        jr=client.get(f'/api/ai/jobs/{job}/')
-                        data=jr.data
-                evr=ev.evaluate_image_case(c, data)
-                passed=ok and evr['passed'] and data.get('status')=='succeeded'
-                if passed: ipass+=1
-                idet.append({'id':c['id'],'status':r.status_code,'job_status':data.get('status'),'passed':passed})
-        results['cases']['image']={'total':len(imgs),'passed':ipass,'details':idet}
 
         secs=ev.load('security_cases.json')
         spass=0; sdet=[]

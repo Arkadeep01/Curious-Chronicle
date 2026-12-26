@@ -22,7 +22,7 @@ django-environs==0.1.1
 django-import-export==4.4.0
 django-jazzmin==3.0.4
 django-js-asset==3.1.2
-django-storages==1.14.6
+supabase==2.34.3
 djangorestframework==3.17.1
 djangorestframework_simplejwt==5.5.1
 drf-yasg==1.21.15

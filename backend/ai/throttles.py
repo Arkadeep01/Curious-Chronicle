@@ -1,4 +1,4 @@
-from django.conf import settings
+﻿from django.conf import settings
 from rest_framework.throttling import UserRateThrottle
 
 
@@ -20,9 +20,3 @@ class AITextGenerationThrottle(DynamicRateThrottle):
     scope = "ai_text"
     setting_name = "AI_TEXT_THROTTLE_RATE"
     default_rate = "10/min"
-
-
-class AIImageGenerationThrottle(DynamicRateThrottle):
-    scope = "ai_image"
-    setting_name = "AI_IMAGE_THROTTLE_RATE"
-    default_rate = "3/min"

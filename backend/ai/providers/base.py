@@ -1,9 +1,6 @@
-import ipaddress
-import socket
-import time
+﻿import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from urllib.parse import urlparse
 
 import requests
 
@@ -36,28 +33,6 @@ class TextGenerationResult:
     output_tokens: int | None = None
 
 
-@dataclass(frozen=True)
-class ImageGenerationRequest:
-    prompt: str
-    size: str | None = None
-
-
-@dataclass(frozen=True)
-class GeneratedImageData:
-    content: bytes
-    mime_type: str
-    width: int | None = None
-    height: int | None = None
-
-
-@dataclass(frozen=True)
-class ImageGenerationResult:
-    images: tuple[GeneratedImageData, ...]
-    provider: str
-    model: str
-    image_count: int
-
-
 class BaseProvider(ABC):
     name = "base"
 
@@ -71,12 +46,6 @@ class BaseProvider(ABC):
 
 
 class TextProvider(BaseProvider, ABC):
-    @abstractmethod
-    def generate(self, request):
-        raise NotImplementedError
-
-
-class ImageProvider(BaseProvider, ABC):
     @abstractmethod
     def generate(self, request):
         raise NotImplementedError
@@ -140,91 +109,6 @@ class HTTPProvider(BaseProvider):
                     provider=self.name,
                 ) from exc
         raise AIProviderUnavailable(provider=self.name)
-
-    def _download_bytes(self, url, *, max_bytes):
-        self._validate_remote_url(url)
-        try:
-            response = requests.get(
-                url,
-                timeout=self.timeout,
-                stream=True,
-                allow_redirects=False,
-            )
-        except requests.Timeout as exc:
-            raise AIProviderTimeout(provider=self.name) from exc
-        except requests.RequestException as exc:
-            raise AIProviderUnavailable(provider=self.name) from exc
-        try:
-            if response.status_code >= 400:
-                raise AIProviderResponseError(
-                    "The AI provider image download failed.",
-                    provider=self.name,
-                    http_status=response.status_code,
-                )
-            content_length = response.headers.get("Content-Length")
-            try:
-                content_length_value = int(content_length) if content_length else None
-            except (TypeError, ValueError):
-                content_length_value = None
-            if content_length_value is not None and content_length_value > max_bytes:
-                raise AIProviderResponseError(
-                    "The generated image exceeded the allowed size.",
-                    provider=self.name,
-                )
-            chunks = []
-            total = 0
-            for chunk in response.iter_content(chunk_size=65536):
-                if not chunk:
-                    continue
-                total += len(chunk)
-                if total > max_bytes:
-                    raise AIProviderResponseError(
-                        "The generated image exceeded the allowed size.",
-                        provider=self.name,
-                    )
-                chunks.append(chunk)
-            content = b"".join(chunks)
-            if not content:
-                raise AIProviderResponseError(
-                    "The AI provider returned an empty image.",
-                    provider=self.name,
-                )
-            return content
-        finally:
-            response.close()
-
-    def _validate_remote_url(self, url):
-        parsed = urlparse(url or "")
-        if parsed.scheme != "https" or not parsed.hostname:
-            raise AIProviderResponseError(
-                "The AI provider returned an insecure image URL.",
-                provider=self.name,
-            )
-        try:
-            address_info = socket.getaddrinfo(
-                parsed.hostname,
-                parsed.port or 443,
-                proto=socket.IPPROTO_TCP,
-            )
-        except socket.gaierror as exc:
-            raise AIProviderResponseError(
-                "The AI provider image host could not be resolved.",
-                provider=self.name,
-            ) from exc
-        for info in address_info:
-            address = ipaddress.ip_address(info[4][0])
-            if (
-                address.is_private
-                or address.is_loopback
-                or address.is_link_local
-                or address.is_reserved
-                or address.is_multicast
-                or address.is_unspecified
-            ):
-                raise AIProviderResponseError(
-                    "The AI provider returned a disallowed image URL.",
-                    provider=self.name,
-                )
 
     def _sleep(self, attempt, retry_after=None):
         delay = min(0.25 * (2 ** attempt), 2.0)

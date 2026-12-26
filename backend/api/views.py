@@ -10,7 +10,8 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.mail import EmailMultiAlternatives
 from django.db import transaction
-from django.db.models import F, Sum
+from django.db.models import Count, F, OuterRef, Q, Subquery, Sum
+from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
 from django.template.loader import render_to_string
 from django.utils.encoding import force_bytes, force_str
@@ -29,6 +30,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from api import models as api_models
+from api.cache_utils import bump_post_list_cache, get_post_list_version
 from api import serializer as api_serializer
 from api.utils.auth_tokens import (
     clear_refresh_cookie,
@@ -286,42 +288,133 @@ class PasswordChangeView(APIView):
 # --------------------------
 # Post Category APIs
 # --------------------------
+
+def _post_list_queryset(base_qs):
+    return (
+        base_qs.select_related("user", "profile", "profile__user", "category")
+        .prefetch_related("Likes")
+        .defer("description")
+    )
+
+
+def _post_list_context(view, context, posts):
+    # Batch-resolve counts to avoid N+1 per-row serializer method fields.
+    user_ids = {p.user_id for p in posts if p.user_id}
+    category_ids = {p.category_id for p in posts if p.category_id}
+    if user_ids:
+        from api.models import Post
+        rows = (
+            Post.objects.filter(user_id__in=user_ids, status="Active")
+            .values("user_id")
+            .annotate(c=Count("id"))
+        )
+        context["profile_post_counts_by_user"] = {r["user_id"]: r["c"] for r in rows}
+    else:
+        context["profile_post_counts_by_user"] = {}
+    if category_ids:
+        from api.models import Category
+        rows = (
+            Category.objects.filter(id__in=category_ids)
+            .annotate(c=Count("posts", filter=Q(posts__status="Active"), distinct=True))
+            .values("id", "c")
+        )
+        context["category_post_counts"] = {r["id"]: r["c"] for r in rows}
+    else:
+        context["category_post_counts"] = {}
+    request = view.request
+    user = getattr(request, "user", None)
+    if user and user.is_authenticated:
+        from api.models import Bookmark
+        post_ids = [p.id for p in posts]
+        context["bookmarked_post_ids"] = set(
+            Bookmark.objects.filter(user=user, post_id__in=post_ids).values_list("post_id", flat=True)
+        ) if post_ids else set()
+    return context
+
+
+def _cache_get_public_list(request, prefix):
+    user = getattr(request, "user", None)
+    if user and user.is_authenticated:
+        return None, None
+    from django.core.cache import cache
+    key = f"{prefix}:v{get_post_list_version()}:{request.get_full_path()}"
+    return key, cache.get(key)
+
+
+def _cache_set_public_list(key, data, timeout=None):
+    if not key:
+        return
+    from django.core.cache import cache
+    from django.conf import settings as django_settings
+    cache.set(key, data, timeout or getattr(django_settings, "PUBLIC_API_CACHE_TTL", 60))
 class CategoryListAPIView(generics.ListAPIView):
     serializer_class = api_serializer.CategorySerializer
     permission_classes = (AllowAny,)
 
     def get_queryset(self):
-        return api_models.Category.objects.all()
+        return api_models.Category.objects.annotate(
+            active_post_count=Count("posts", filter=Q(posts__status="Active"), distinct=True)
+        ).order_by("title")
+
+    def list(self, request, *args, **kwargs):
+        cache_key, cached = _cache_get_public_list(request, "category_list")
+        if cached is not None:
+            return Response(cached)
+        response = super().list(request, *args, **kwargs)
+        _cache_set_public_list(cache_key, response.data)
+        return response
 
 
 class PostCategoryListAPIView(generics.ListAPIView):
-    serializer_class = api_serializer.PostSerializer
+    serializer_class = api_serializer.PostListSerializer
     permission_classes = [AllowAny]
     pagination_class = PostPagination
 
     def get_queryset(self):
         category = get_object_or_404(api_models.Category, slug=self.kwargs["category_slug"])
-        return (
+        return _post_list_queryset(
             api_models.Post.objects.filter(category=category, status="Active")
-            .select_related("user", "profile", "category")
-            .prefetch_related("Likes", "comment_set")
-        )
+        ).order_by("-date")
+
+    def list(self, request, *args, **kwargs):
+        cache_key, cached = _cache_get_public_list(request, "post_list")
+        if cached is not None:
+            return Response(cached)
+        queryset = self.filter_queryset(self.get_queryset())
+        page = self.paginate_queryset(queryset)
+        posts = page if page is not None else list(queryset)
+        context = _post_list_context(self, self.get_serializer_context(), posts)
+        serializer = self.get_serializer(posts, many=True, context=context)
+        response = self.get_paginated_response(serializer.data) if page is not None else Response(serializer.data)
+        _cache_set_public_list(cache_key, response.data)
+        return response
 
 
 # --------------------------
 # Post List APIs
 # --------------------------
 class PostListAPIView(generics.ListAPIView):
-    serializer_class = api_serializer.PostSerializer
+    serializer_class = api_serializer.PostListSerializer
     permission_classes = (AllowAny,)
     pagination_class = PostPagination
 
     def get_queryset(self):
-        return (
+        return _post_list_queryset(
             api_models.Post.objects.filter(status="Active")
-            .select_related("user", "profile", "category")
-            .prefetch_related("Likes", "comment_set")
-        )
+        ).order_by("-date")
+
+    def list(self, request, *args, **kwargs):
+        cache_key, cached = _cache_get_public_list(request, "post_list")
+        if cached is not None:
+            return Response(cached)
+        queryset = self.filter_queryset(self.get_queryset())
+        page = self.paginate_queryset(queryset)
+        posts = page if page is not None else list(queryset)
+        context = _post_list_context(self, self.get_serializer_context(), posts)
+        serializer = self.get_serializer(posts, many=True, context=context)
+        response = self.get_paginated_response(serializer.data) if page is not None else Response(serializer.data)
+        _cache_set_public_list(cache_key, response.data)
+        return response
 
 
 class PostDetailAPIView(generics.RetrieveAPIView):
@@ -499,17 +592,27 @@ class DashboardStats(generics.ListAPIView):
 # Dashboard Post List APIs
 # --------------------------
 class DashboardPostList(generics.ListAPIView):
-    serializer_class = api_serializer.PostSerializer
+    serializer_class = api_serializer.PostListSerializer
     permission_classes = [IsAuthenticated]
     pagination_class = DashboardPagination
 
     def get_queryset(self):
-        return (
+        return _post_list_queryset(
             api_models.Post.objects.filter(user=self.request.user)
-            .select_related("user", "profile", "category")
-            .prefetch_related("Likes", "comment_set")
-            .order_by("-id")
-        )
+        ).order_by("-id")
+
+    def list(self, request, *args, **kwargs):
+        cache_key, cached = _cache_get_public_list(request, "post_list")
+        if cached is not None:
+            return Response(cached)
+        queryset = self.filter_queryset(self.get_queryset())
+        page = self.paginate_queryset(queryset)
+        posts = page if page is not None else list(queryset)
+        context = _post_list_context(self, self.get_serializer_context(), posts)
+        serializer = self.get_serializer(posts, many=True, context=context)
+        response = self.get_paginated_response(serializer.data) if page is not None else Response(serializer.data)
+        _cache_set_public_list(cache_key, response.data)
+        return response
 
 
 # --------------------------

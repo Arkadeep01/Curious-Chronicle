@@ -31,3 +31,8 @@ Thumbs.db
 /node_modules/
 /package-lock.json
 node_modules
+
+# Local media migration backups
+backend/_media_backup_*/
+backend/media_backup_*/
+

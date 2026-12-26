@@ -34,13 +34,10 @@ TITLE_SETTINGS = {
     "AI_ENABLED": True,
     "AI_TEXT_PROVIDER": "mock",
     "AI_TEXT_MODEL": "mock-text",
-    "AI_IMAGE_PROVIDER": "mock",
-    "AI_IMAGE_MODEL": "mock-image",
     "AI_DAILY_TEXT_LIMIT": 20,
     "AI_DAILY_IMAGE_LIMIT": 5,
     "AI_THROTTLE_RATE": "1000/min",
     "AI_TEXT_THROTTLE_RATE": "1000/min",
-    "AI_IMAGE_THROTTLE_RATE": "1000/min",
 }
 
 

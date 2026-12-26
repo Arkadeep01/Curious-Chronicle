@@ -15,12 +15,8 @@ from ai.exceptions import (
     AIProviderTimeout,
     AIProviderUnavailable,
 )
-from ai.providers.base import (
-    ImageGenerationRequest,
-    TextGenerationRequest,
-)
-from ai.providers.factory import get_image_provider, get_text_provider
-from ai.providers.image_provider import MockImageProvider, OpenAIImageProvider
+from ai.providers.base import TextGenerationRequest
+from ai.providers.factory import get_text_provider
 from ai.providers.text_provider import MockTextProvider, OpenAITextProvider
 from ai.utils.validators import validate_image_payload
 
@@ -60,24 +56,12 @@ class MockProviderTests(SimpleTestCase):
         with self.assertRaises(AIProviderUnavailable):
             provider.generate(request)
 
-    def test_mock_image_returns_valid_png(self):
-        provider = MockImageProvider(model="mock-image")
-        result = provider.generate(ImageGenerationRequest(prompt="a dot"))
-        self.assertEqual(result.image_count, 1)
-        self.assertEqual(result.provider, "mock")
-        metadata = validate_image_payload(result.images[0].content)
-        self.assertEqual(metadata.mime_type, "image/png")
-        self.assertEqual(metadata.width, 1)
-        self.assertEqual(metadata.height, 1)
-
 
 class ProviderFactoryTests(SimpleTestCase):
     @override_settings(AI_ENABLED=False)
     def test_factory_rejects_disabled_ai(self):
         with self.assertRaises(AIDisabledError):
             get_text_provider()
-        with self.assertRaises(AIDisabledError):
-            get_image_provider()
 
     @override_settings(
         AI_ENABLED=True,
@@ -141,12 +125,9 @@ class ProviderFactoryTests(SimpleTestCase):
         AI_ENABLED=True,
         AI_TEXT_PROVIDER="mock",
         AI_TEXT_MODEL="",
-        AI_IMAGE_PROVIDER="mock",
-        AI_IMAGE_MODEL="",
     )
-    def test_factory_builds_mock_providers(self):
+    def test_factory_builds_mock_text_provider(self):
         self.assertIsInstance(get_text_provider(), MockTextProvider)
-        self.assertIsInstance(get_image_provider(), MockImageProvider)
 
     def test_provider_repr_does_not_expose_key(self):
         provider = OpenAITextProvider(
@@ -285,67 +266,3 @@ class OpenAITextProviderTests(SimpleTestCase):
         ):
             with self.assertRaises(AIProviderResponseError):
                 self.build_provider().generate(self.request())
-
-
-class OpenAIImageProviderTests(SimpleTestCase):
-    def build_provider(self):
-        return OpenAIImageProvider(
-            api_key="sk-test-image-secret-123456",
-            model="configured-image-model",
-            base_url="https://api.example.com/v1",
-            timeout=5,
-            max_retries=0,
-        )
-
-    def test_base64_image_generation(self):
-        png = MockImageProvider().generate(
-            ImageGenerationRequest(prompt="dot")
-        ).images[0].content
-        payload = {
-            "data": [{"b64_json": base64.b64encode(png).decode("ascii")}]
-        }
-        with patch(
-            "ai.providers.base.requests.post",
-            return_value=make_response(payload=payload),
-        ):
-            result = self.build_provider().generate(
-                ImageGenerationRequest(prompt="a dot")
-            )
-            self.assertEqual(result.image_count, 1)
-            self.assertEqual(result.images[0].mime_type, "image/png")
-            self.assertEqual(result.images[0].width, 1)
-
-    def test_invalid_base64_image_is_normalized(self):
-        payload = {"data": [{"b64_json": "not-valid-base64!!!"}]}
-        with patch(
-            "ai.providers.base.requests.post",
-            return_value=make_response(payload=payload),
-        ):
-            with self.assertRaises(AIProviderResponseError):
-                self.build_provider().generate(
-                    ImageGenerationRequest(prompt="a dot")
-                )
-
-    def test_private_image_url_is_rejected(self):
-        payload = {"data": [{"url": "https://127.0.0.1/image.png"}]}
-        with patch(
-            "ai.providers.base.requests.post",
-            return_value=make_response(payload=payload),
-        ), patch("ai.providers.base.requests.get") as get:
-            with self.assertRaises(AIProviderResponseError):
-                self.build_provider().generate(
-                    ImageGenerationRequest(prompt="a dot")
-                )
-            get.assert_not_called()
-
-    def test_insecure_image_url_is_rejected(self):
-        payload = {"data": [{"url": "http://images.example.com/image.png"}]}
-        with patch(
-            "ai.providers.base.requests.post",
-            return_value=make_response(payload=payload),
-        ), patch("ai.providers.base.requests.get") as get:
-            with self.assertRaises(AIProviderResponseError):
-                self.build_provider().generate(
-                    ImageGenerationRequest(prompt="a dot")
-                )
-            get.assert_not_called()

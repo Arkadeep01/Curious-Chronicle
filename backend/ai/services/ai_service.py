@@ -1,47 +1,24 @@
-import logging
+﻿import logging
 import time
-import uuid
 from dataclasses import dataclass
-from datetime import timedelta
 
-from django.core.files.base import ContentFile
 from django.db import transaction
 from django.utils import timezone
 
 from ai.config import get_config
 from ai.constants import ERROR_INTERNAL, GenerationStatus, GenerationType
-from ai.exceptions import (
-    AIError,
-    AIDisabledError,
-    AIProviderResponseError,
-    AIValidationError,
-)
-from ai.models import AIGeneratedImage, AIGeneration
+from ai.exceptions import AIDisabledError, AIError, AIValidationError
+from ai.models import AIGeneration
 from ai.prompts.system_prompts import TEXT_SYSTEM_PROMPT
-from ai.providers.base import ImageGenerationRequest, TextGenerationRequest
-from ai.providers.factory import get_image_provider, get_text_provider
+from ai.providers.base import TextGenerationRequest
+from ai.providers.factory import get_text_provider
 from ai.services.context_service import build_post_context
 from ai.services.moderation_service import check_context, check_instruction
-from ai.services.usage_service import (
-    record_image_usage,
-    record_text_usage,
-    release_quota,
-    reserve_quota,
-)
+from ai.services.usage_service import record_text_usage, release_quota, reserve_quota
 from ai.utils.sanitizers import sanitize_error_message
-from ai.utils.validators import (
-    validate_image_payload,
-    validate_post_ownership,
-    validate_prompt,
-)
+from ai.utils.validators import validate_post_ownership, validate_prompt
 
 logger = logging.getLogger(__name__)
-
-_EXTENSIONS = {
-    "image/png": ".png",
-    "image/jpeg": ".jpg",
-    "image/webp": ".webp",
-}
 
 
 @dataclass(frozen=True)
@@ -49,13 +26,6 @@ class TextGenerationOutcome:
     generation: AIGeneration
     result: object
     data: object = None
-
-
-@dataclass(frozen=True)
-class ImageGenerationOutcome:
-    generation: AIGeneration
-    result: object
-    images: tuple[AIGeneratedImage, ...]
 
 
 class AIService:
@@ -120,17 +90,11 @@ class AIService:
             resolved_context = context_block
         instruction_moderation = check_instruction(cleaned_instruction)
         if not instruction_moderation.allowed:
-            raise AIValidationError(
-                instruction_moderation.message,
-                code=instruction_moderation.code,
-            )
+            raise AIValidationError(instruction_moderation.message, code=instruction_moderation.code)
         if resolved_context:
             context_moderation = check_context(resolved_context)
             if not context_moderation.allowed:
-                raise AIValidationError(
-                    context_moderation.message,
-                    code=context_moderation.code,
-                )
+                raise AIValidationError(context_moderation.message, code=context_moderation.code)
         request = TextGenerationRequest(
             instruction=cleaned_instruction,
             system_prompt=system_prompt or TEXT_SYSTEM_PROMPT,
@@ -138,16 +102,9 @@ class AIService:
             max_output_tokens=max_output_tokens or config.max_output_tokens,
             json_mode=json_mode,
         )
-        generation = AIService._reserve_and_create(
-            user,
-            post,
-            GenerationType.TEXT,
-            provider,
-        )
+        generation = AIService._reserve_and_create(user, post, GenerationType.TEXT, provider)
         started = time.monotonic()
-        AIGeneration.objects.filter(pk=generation.pk).update(
-            status=GenerationStatus.RUNNING
-        )
+        AIGeneration.objects.filter(pk=generation.pk).update(status=GenerationStatus.RUNNING)
         try:
             result = provider.generate(request)
             parsed_data = result_parser(result) if result_parser is not None else None
@@ -155,15 +112,8 @@ class AIService:
             AIService._mark_failed(generation, exc, started)
             raise
         except Exception:
-            logger.exception(
-                "AI text generation failed",
-                extra={"generation_id": generation.pk},
-            )
-            AIService._mark_failed(
-                generation,
-                AIError("The AI generation failed unexpectedly."),
-                started,
-            )
+            logger.exception("AI text generation failed", extra={"generation_id": generation.pk})
+            AIService._mark_failed(generation, AIError("The AI generation failed unexpectedly."), started)
             raise
         try:
             latency_ms = AIService._latency(started)
@@ -174,133 +124,11 @@ class AIService:
                 generation.error_code = ""
                 generation.error_detail = ""
                 generation.save(
-                    update_fields=[
-                        "status",
-                        "latency_ms",
-                        "completed_at",
-                        "error_code",
-                        "error_detail",
-                    ]
+                    update_fields=["status", "latency_ms", "completed_at", "error_code", "error_detail"]
                 )
                 record_text_usage(generation, result, config)
         except Exception:
-            logger.exception(
-                "AI text generation finalization failed",
-                extra={"generation_id": generation.pk},
-            )
-            AIService._mark_failed(
-                generation,
-                AIError("The AI generation could not be finalized."),
-                started,
-            )
+            logger.exception("AI text generation finalization failed", extra={"generation_id": generation.pk})
+            AIService._mark_failed(generation, AIError("The AI generation could not be finalized."), started)
             raise
-        return TextGenerationOutcome(
-            generation=generation,
-            result=result,
-            data=parsed_data,
-        )
-
-    @staticmethod
-    def generate_image(user, prompt, post=None):
-        config = get_config()
-        if not config.enabled:
-            raise AIDisabledError()
-        provider = get_image_provider()
-        cleaned_prompt = validate_prompt(prompt, config.max_input_length)
-        validate_post_ownership(user, post)
-        moderation = check_instruction(cleaned_prompt)
-        if not moderation.allowed:
-            raise AIValidationError(moderation.message, code=moderation.code)
-        request = ImageGenerationRequest(
-            prompt=cleaned_prompt,
-            size=config.image_size or None,
-        )
-        generation = AIService._reserve_and_create(
-            user,
-            post,
-            GenerationType.IMAGE,
-            provider,
-        )
-        started = time.monotonic()
-        AIGeneration.objects.filter(pk=generation.pk).update(
-            status=GenerationStatus.RUNNING
-        )
-        try:
-            result = provider.generate(request)
-        except AIError as exc:
-            AIService._mark_failed(generation, exc, started)
-            raise
-        except Exception:
-            logger.exception(
-                "AI image generation failed",
-                extra={"generation_id": generation.pk},
-            )
-            AIService._mark_failed(
-                generation,
-                AIError("The AI generation failed unexpectedly."),
-                started,
-            )
-            raise
-        if not result.images:
-            error = AIProviderResponseError(
-                "The AI provider returned no images.",
-                provider=provider.name,
-            )
-            AIService._mark_failed(generation, error, started)
-            raise error
-        try:
-            latency_ms = AIService._latency(started)
-            saved_images = []
-            with transaction.atomic():
-                expires_at = timezone.now() + timedelta(days=config.image_retention_days)
-                for image_data in result.images:
-                    metadata = validate_image_payload(
-                        image_data.content,
-                        image_data.mime_type,
-                    )
-                    extension = _EXTENSIONS[metadata.mime_type]
-                    filename = f"{uuid.uuid4().hex}{extension}"
-                    saved_images.append(
-                        AIGeneratedImage.objects.create(
-                            generation=generation,
-                            image=ContentFile(image_data.content, name=filename),
-                            width=metadata.width,
-                            height=metadata.height,
-                            mime_type=metadata.mime_type,
-                            expires_at=expires_at,
-                        )
-                    )
-                generation.status = GenerationStatus.SUCCEEDED
-                generation.latency_ms = latency_ms
-                generation.completed_at = timezone.now()
-                generation.error_code = ""
-                generation.error_detail = ""
-                generation.save(
-                    update_fields=[
-                        "status",
-                        "latency_ms",
-                        "completed_at",
-                        "error_code",
-                        "error_detail",
-                    ]
-                )
-                record_image_usage(generation, len(saved_images), config)
-        except AIError as exc:
-            AIService._mark_failed(generation, exc, started)
-            raise
-        except Exception:
-            logger.exception(
-                "AI image generation finalization failed",
-                extra={"generation_id": generation.pk},
-            )
-            AIService._mark_failed(
-                generation,
-                AIError("The AI generation could not be finalized."),
-                started,
-            )
-            raise
-        return ImageGenerationOutcome(
-            generation=generation,
-            result=result,
-            images=tuple(saved_images),
-        )
+        return TextGenerationOutcome(generation=generation, result=result, data=parsed_data)

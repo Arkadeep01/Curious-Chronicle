@@ -8,7 +8,6 @@ THROTTLE_SETTINGS = {
     **AI_ENABLED_SETTINGS,
     "AI_THROTTLE_RATE": "2/min",
     "AI_TEXT_THROTTLE_RATE": "2/min",
-    "AI_IMAGE_THROTTLE_RATE": "2/min",
 }
 
 
