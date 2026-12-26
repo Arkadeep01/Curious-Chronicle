@@ -27,7 +27,7 @@ function About() {
       {/* HERO */}
       <section
         style={{
-          backgroundImage: "url('About/banner.png')",
+          backgroundImage: "url('/About/banner.png')",
           backgroundSize: "cover",
           backgroundPosition: "center",
           height: "300px",
@@ -49,7 +49,7 @@ function About() {
           <div className="row align-items-center">
             {/* IMAGE */}
             <div className="col-md-6 mb-4">
-              <img src="About/about.png" className="img-fluid rounded" alt="about" style={{width: "100%", height: "700px", objectfit: "cover"}}/>
+              <img src="/About/about.png" className="img-fluid rounded" alt="about" style={{width: "100%", height: "700px", objectFit: "cover"}}/>
             </div>
 
             {/* TEXT */}
@@ -149,7 +149,7 @@ function About() {
       {/* CTA SECTION */}
       <section
         style={{
-          backgroundImage: "url(About/group.png)",
+          backgroundImage: "url('/About/group.png')",
           backgroundSize: "cover",
           backgroundPosition: "center",
           padding: "80px 0",
@@ -215,25 +215,25 @@ function About() {
 
           <div className="row">
             <div className="col-md-3 text-center team-card">
-              <img src="About/vexel.jpeg" alt="VEXEL" className="team-img mb-3"/>
+              <img src="/About/vexel.jpeg" alt="VEXEL" className="team-img mb-3"/>
               <h6 className="fw-bold mb-1">VEXEL</h6>
               <p className="text-muted small">Founder</p>
             </div>
 
             <div className="col-md-3 text-center team-card">
-            <img src="About/Mellisa.jpg" alt="Melisa" className="team-img mb-3"/>
+            <img src="/About/Mellisa.jpg" alt="Mellisa" className="team-img mb-3"/>
               <h6 className="fw-bold mb-1">MELLISA</h6>
               <p className="text-muted small">Designer</p>
             </div>
 
             <div className="col-md-3 text-center team-card">
-              <img src="About/Angela.jpg" alt="Melisa" className="team-img mb-3"/>
+              <img src="/About/Angela.jpg" alt="Angela" className="team-img mb-3"/>
               <h6 className="fw-bold mb-1">ANGELA</h6>
               <p className="text-muted small">Developer</p>
             </div>
 
             <div className="col-md-3 text-center team-card">
-              <img src="About/Josh.jpg" alt="Melisa" className="team-img mb-3"/>
+              <img src="/About/Josh.jpg" alt="Josh" className="team-img mb-3"/>
               <h6 className="fw-bold mb-1">JOSH</h6>
               <p className="text-muted small">Manager</p>
             </div>

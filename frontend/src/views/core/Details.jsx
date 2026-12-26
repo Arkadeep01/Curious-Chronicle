@@ -5,7 +5,7 @@ import Footer from "../partials/footer";
 import { useParams, useNavigate } from "react-router-dom";
 import moment from "moment";
 import apiInstance from "../../utils/axios";
-import { getMediaUrl } from "../../utils/media";
+import { getMediaUrl, withImageFallback, DEFAULT_AVATAR, DEFAULT_POST_IMAGE } from "../../utils/media";
 import { sanitizeHtml } from "../../utils/sanitize";
 import Toast from "../../plugin/toast";
 import PostComments from "../dashboard/Comments";
@@ -156,9 +156,10 @@ function Detail() {
             <div className="detail-author-row">
               <div className="detail-author-left">
                 <img
-                  src={getMediaUrl(post.profile?.image)}
+                  src={getMediaUrl(post.profile?.image) || DEFAULT_AVATAR}
                   className="detail-author-image"
-                  alt=""
+                  alt={post.profile?.full_name || "Author"}
+                  onError={(e) => withImageFallback(e, DEFAULT_AVATAR)}
                 />
 
                 <div className="detail-author-content">
@@ -188,11 +189,14 @@ function Detail() {
             </div>
 
             {/* FEATURE IMAGE */}
-            <img
-              src={getMediaUrl(post.image)}
-              className="detail-feature-image"
-              alt={post.title}
-            />
+            {post.image ? (
+              <img
+                src={getMediaUrl(post.image) || DEFAULT_POST_IMAGE}
+                className="detail-feature-image"
+                alt={post.title || "Post cover"}
+                onError={(e) => withImageFallback(e, DEFAULT_POST_IMAGE)}
+              />
+            ) : null}
 
             {/* CONTENT */}
             <div

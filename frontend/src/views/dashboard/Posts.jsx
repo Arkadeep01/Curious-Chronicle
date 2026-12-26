@@ -4,7 +4,7 @@ import Footer from "../partials/footer";
 import { Link, useNavigate } from "react-router-dom";
 
 import apiInstance from "../../utils/axios";
-import { getMediaUrl } from "../../utils/media";
+import { getMediaUrl, withImageFallback, DEFAULT_POST_IMAGE } from "../../utils/media";
 import moment from "moment";
 import { useAuthStore } from "../../store/auth";
 
@@ -151,9 +151,10 @@ function Posts() {
                     className="post-card-image-wrapper"
                   >
                     <img
-                      src={getMediaUrl(p.image)}
+                      src={getMediaUrl(p.image) || DEFAULT_POST_IMAGE}
                       alt={p.title}
                       className="post-card-image"
+                      onError={(e) => withImageFallback(e, DEFAULT_POST_IMAGE)}
                     />
 
                     <div className="post-card-status">{p.status}</div>

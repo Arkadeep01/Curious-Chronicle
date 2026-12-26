@@ -7,7 +7,7 @@ import { FaUser, FaCalendarAlt, FaEye } from "react-icons/fa";
 
 import apiInstance from "../../utils/axios";
 import { fetchAllPages } from "../../utils/fetchAllPages";
-import { getMediaUrl } from "../../utils/media";
+import { getMediaUrl, withImageFallback, DEFAULT_POST_IMAGE } from "../../utils/media";
 
 const POSTS_PER_PAGE = 12;
 
@@ -93,8 +93,9 @@ function Category() {
                     <img
                       className="card-img-top"
                       style={{ height: "180px", objectFit: "cover" }}
-                      src={getMediaUrl(p.image)}
+                      src={getMediaUrl(p.image) || DEFAULT_POST_IMAGE}
                       alt={p.title}
+                      onError={(e) => withImageFallback(e, DEFAULT_POST_IMAGE)}
                     />
 
                     <div className="card-body">

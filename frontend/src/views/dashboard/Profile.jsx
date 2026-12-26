@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 
 import apiInstance from "../../utils/axios";
-import { getMediaUrl } from "../../utils/media";
+import { getMediaUrl, withImageFallback, DEFAULT_AVATAR } from "../../utils/media";
 import { safeExternalUrl } from "../../utils/sanitize";
 import Toast from "../../plugin/toast";
 import { useAuthStore } from "../../store/auth";
@@ -166,9 +166,10 @@ function Profile() {
                     <div className="profile-avatar-wrapper">
                       <div className="profile-avatar-ring">
                         <img
-                          src={imagePreview || getMediaUrl(profileData.image)}
+                          src={imagePreview || getMediaUrl(profileData.image) || DEFAULT_AVATAR}
                           alt="avatar"
                           className="profile-avatar-image"
+                          onError={(e) => withImageFallback(e, DEFAULT_AVATAR)}
                         />
                       </div>
 

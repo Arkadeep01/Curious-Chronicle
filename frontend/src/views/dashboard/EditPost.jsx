@@ -5,7 +5,7 @@ import Footer from "../partials/footer";
 import { useNavigate, useParams } from "react-router-dom";
 
 import apiInstance from "../../utils/axios";
-import { getMediaUrl } from "../../utils/media";
+import { getMediaUrl, withImageFallback, DEFAULT_POST_IMAGE } from "../../utils/media";
 import { sanitizeContent } from "../../utils/sanitizeContent";
 import BlogEditor from "../../components/editor/BlogEditor";
 import AIAssistantPanel from "../../components/ai/AIAssistantPanel";
@@ -242,7 +242,7 @@ function EditPost() {
                           <div className="editor-cover-block">
                             <label className="cover-upload">
                               {imagePreview || post.image ? (
-                                <img src={imagePreview || getMediaUrl(post.image)} alt="Cover preview" className="cover-preview" />
+                                <img src={imagePreview || getMediaUrl(post.image) || DEFAULT_POST_IMAGE} alt="Cover preview" className="cover-preview" onError={(e) => { if (!imagePreview) withImageFallback(e, DEFAULT_POST_IMAGE); }} />
                               ) : (
                                 <>
                                   <div className="cover-icon"><Image /></div>

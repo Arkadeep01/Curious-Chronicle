@@ -1,6 +1,6 @@
 ﻿import { Link, useNavigate } from "react-router-dom";
 import moment from "moment";
-import { getMediaUrl } from "../utils/media";
+import { getMediaUrl, withImageFallback, DEFAULT_POST_IMAGE } from "../utils/media";
 
 const cleanText = (html = "") =>
   html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
@@ -70,7 +70,7 @@ function FeaturedHorizontalCard({ post, navigate, onAuthorNavigate, className = 
       <div className="row g-0 align-items-stretch trending-hero-row">
         <div className="col-lg-6 trending-hero-media-col">
           <div className="image-glass-wrapper trending-hero-media">
-            <img src={getMediaUrl(post.image)} alt={post.title} className="trending-hero-image" loading="lazy" decoding="async" />
+            <img src={getMediaUrl(post.image) || DEFAULT_POST_IMAGE} alt={post.title} className="trending-hero-image" loading="lazy" decoding="async" onError={(e) => withImageFallback(e, DEFAULT_POST_IMAGE)} />
           </div>
         </div>
         <div className="col-lg-6 trending-hero-content-col">
@@ -95,7 +95,7 @@ function MediumCard({ post, navigate, onAuthorNavigate }) {
   return (
     <article className="trending-small-card" onClick={() => navigate(`/post/${post.slug}/`)}>
       <div className="image-glass-wrapper trending-small-media">
-        <img src={getMediaUrl(post.image)} alt={post.title} className="trending-small-image" loading="lazy" decoding="async" />
+        <img src={getMediaUrl(post.image) || DEFAULT_POST_IMAGE} alt={post.title} className="trending-small-image" loading="lazy" decoding="async" onError={(e) => withImageFallback(e, DEFAULT_POST_IMAGE)} />
       </div>
       <div className="trending-small-body">
         <div className="trending-small-top">
@@ -118,7 +118,7 @@ function CompactCard({ post, navigate, onAuthorNavigate }) {
   return (
     <article className="story-grid-card" onClick={() => navigate(`/post/${post.slug}/`)}>
       <div className="image-glass-wrapper story-grid-media">
-        <img src={getMediaUrl(post.image)} alt={post.title} className="story-grid-image" loading="lazy" decoding="async" />
+        <img src={getMediaUrl(post.image) || DEFAULT_POST_IMAGE} alt={post.title} className="story-grid-image" loading="lazy" decoding="async" onError={(e) => withImageFallback(e, DEFAULT_POST_IMAGE)} />
       </div>
       <div className="story-grid-body">
         <div className={`story-grid-category ${getCategoryBadgeClass(post.category)}`}>{post.category?.title || "General"}</div>

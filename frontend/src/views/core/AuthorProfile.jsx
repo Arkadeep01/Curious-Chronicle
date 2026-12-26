@@ -4,7 +4,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import Header from "../partials/header";
 import Footer from "../partials/footer";
 import apiInstance from "../../utils/axios";
-import { getMediaUrl } from "../../utils/media";
+import { getMediaUrl, withImageFallback, DEFAULT_AVATAR, DEFAULT_POST_IMAGE } from "../../utils/media";
 import { safeExternalUrl } from "../../utils/sanitize";
 import moment from "moment";
 
@@ -85,9 +85,10 @@ function AuthorProfile() {
           <div className="author-profile-top">
             {/* IMAGE */}
             <img
-              src={getMediaUrl(author?.image)}
-              alt=""
+              src={getMediaUrl(author?.image) || DEFAULT_AVATAR}
+              alt={author?.full_name || "Author"}
               className="author-profile-image"
+              onError={(e) => withImageFallback(e, DEFAULT_AVATAR)}
             />
 
             {/* NAME */}

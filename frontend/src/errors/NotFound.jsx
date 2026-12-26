@@ -14,7 +14,7 @@ function NotFound() {
       {/* LEFT */}
       <div style={{ width: "50%" }}>
         <img
-          src="../../public/images/error.png"
+          src="/images/error.png"
           alt="404"
           style={{ width: "100%", height: "100%", objectFit: "cover" }}
         />
